@@ -1,7 +1,7 @@
 use alloc::vec::Vec;
 use core::mem::size_of;
 
-use crate::collision::{self, Attached, Start};
+use crate::physics::{self, Attached, Start};
 use crate::{Collider, Contact, ContactStats, Error, Vec2};
 
 const NONE: u32 = u32::MAX;
@@ -272,7 +272,7 @@ impl<T> World<T> {
         let slots = &self.slots;
         let positions = &self.positions;
         let data = &self.data;
-        collision::visit(
+        physics::visit(
             &self.colliders,
             positions,
             &mut self.starts,

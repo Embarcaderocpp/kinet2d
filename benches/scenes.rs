@@ -104,7 +104,57 @@ fn measure(label: &str, count: usize, columns: usize, spacing: i32, detect: bool
         world.collider_count(), samples[samples.len() / 2], world.reserved_bytes(), stats.candidates, stats.contacts);
 }
 
+fn verify_map_frame() {
+    use kinet2d::{
+        audio::Mixer,
+        events::Events,
+        graphics::Camera,
+        map::{Map, Tile},
+    };
+    let mut map = Map::new(32, 32, Camera::Top).unwrap();
+    let mut frame = vec![[0; 3]; 512 * 512];
+    let mut events = Events::new(4, 4).unwrap();
+    let mut mixer = Mixer::<4>::default();
+    let shape = Collider::new(Vec2::from_raw(100, 100)).unwrap();
+    let mut pcm = [0; 512];
+    let before = CALLS.load(Ordering::Relaxed);
+    for y in 0..32 {
+        for x in 0..32 {
+            map.set(
+                x,
+                y,
+                Tile {
+                    texture: 1,
+                    solid: true,
+                },
+            )
+            .unwrap();
+        }
+    }
+    for camera in [Camera::Top, Camera::Side, Camera::Angled] {
+        events.input.send(camera).unwrap();
+        map.camera = events.input.receive().unwrap();
+        let (cx, cy) = camera.project(16, 16);
+        map.camera
+            .render(&map, (256 - cx, 256 - cy), 512, &mut frame);
+        black_box(&frame);
+        let hit = map
+            .overlaps(Vec2::from_units(16, 16), shape)
+            .next()
+            .unwrap();
+        events.output.send(hit).unwrap();
+        black_box(events.output.receive());
+        mixer.play(&[300, -300], 255, false).unwrap();
+        mixer.mix(&mut pcm);
+        black_box(&pcm);
+    }
+    let allocations = CALLS.load(Ordering::Relaxed) - before;
+    assert_eq!(allocations, 0);
+    println!("map / cameras / clipping / events / audio: {allocations} allocations");
+}
+
 fn main() {
+    verify_map_frame();
     verify_allocations();
     measure("motion", 10_000, 100, 4, false, 500);
     measure("grid", 4096, 64, 4, true, 12);

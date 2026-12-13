@@ -12,3 +12,16 @@ path = "src/lib.rs"
 [[bench]]
 name = "scenes"
 harness = false
+
+[features]
+default = []
+std = []
+gui = ["std"]
+
+[[example]]
+name = "editor"
+required-features = ["gui"]
+
+[[example]]
+name = "map"
+required-features = ["std"]

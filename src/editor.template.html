@@ -1,0 +1,1064 @@
+<!doctype html>
+<html lang="ru">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kinet2D · Редактор карт</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    :root {
+      color-scheme: dark;
+      --base: #14161b;
+      --panel: #1b1e24;
+      --line: #30333c;
+      --text: #e9ecf1;
+      --muted: #a3a9b5;
+      --accent: #91e7c2;
+      --active: #233d36;
+    }
+    body {
+      margin: 0;
+      height: 100dvh;
+      background: var(--base);
+      color: var(--text);
+      font:
+        14px/1.45 Inter,
+        system-ui,
+        sans-serif;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      overflow: hidden;
+    }
+    header,
+    footer,
+    .row,
+    .group,
+    button,
+    .brand,
+    .option,
+    .files {
+      display: flex;
+      align-items: center;
+    }
+    header,
+    footer {
+      background: var(--panel);
+      justify-content: space-between;
+    }
+    header {
+      height: 65px;
+      border-bottom: 1px solid var(--line);
+      padding: 0 20px;
+      gap: 12px;
+    }
+    h1,
+    .brand {
+      font-size: 14px;
+      font-weight: 500;
+      white-space: nowrap;
+      margin: 0;
+    }
+    .brand b {
+      font-size: 20px;
+      letter-spacing: -0.7px;
+      font-weight: 750;
+    }
+    .brand svg {
+      height: 30px;
+      width: 30px;
+      color: var(--accent);
+      margin-right: 10px;
+    }
+    h1 {
+      color: var(--muted);
+      padding-left: 18px;
+      border-left: 1px solid #444852;
+      margin-left: 18px;
+    }
+    button,
+    input {
+      font: inherit;
+      color: inherit;
+    }
+    button {
+      border: 1px solid transparent;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      background: transparent;
+      border-radius: 7px;
+      min-height: 34px;
+      padding: 7px 11px;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: background 0.12s;
+    }
+    button:hover {
+      background: #343941;
+    }
+    button:disabled {
+      opacity: 0.33;
+      cursor: default;
+    }
+    button:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--accent);
+    }
+    button.on {
+      color: var(--accent);
+      background: var(--active);
+      border-color: #417661;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #112b21;
+      font-weight: 650;
+      padding-inline: 16px;
+    }
+    button.primary:hover {
+      background: #b5f7da;
+    }
+    svg {
+      display: block;
+      width: 18px;
+      height: 18px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+    .files,
+    .row {
+      gap: 7px;
+    }
+    main {
+      display: grid;
+      grid-template-columns: 255px 1fr;
+      min-height: 0;
+    }
+    aside {
+      background: var(--panel);
+      border-right: 1px solid var(--line);
+      overflow: auto;
+      scrollbar-width: thin;
+    }
+    section {
+      padding: 18px;
+      border-bottom: 1px solid var(--line);
+    }
+    section:last-child {
+      border: 0;
+    }
+    h2 {
+      font-size: 13px;
+      font-weight: 600;
+      margin: 0 0 13px;
+    }
+    .row {
+      justify-content: space-between;
+    }
+    .row h2 {
+      margin: 0;
+    }
+    .tools button {
+      flex: 1;
+      padding: 9px 5px;
+      background-color: #272a31;
+    }
+    .tools button.on {
+      background: var(--active);
+    }
+    .tools button:hover,
+    .tile:hover {
+      background: #343941;
+    }
+    .option {
+      gap: 9px;
+      min-height: 34px;
+      cursor: pointer;
+      color: #cdd2db;
+      font-size: 13px;
+    }
+    .option svg {
+      color: #999fae;
+      width: 16px;
+    }
+    input[type="checkbox"] {
+      appearance: none;
+      cursor: pointer;
+      background: #484e5b;
+      width: 30px;
+      height: 18px;
+      border-radius: 18px;
+      margin: 0 0 0 auto;
+      position: relative;
+      flex-shrink: 0;
+    }
+    input[type="checkbox"]:checked {
+      background: var(--accent);
+    }
+    input[type="checkbox"]:after {
+      content: "";
+      position: absolute;
+      background: #fff;
+      height: 12px;
+      width: 12px;
+      top: 3px;
+      left: 3px;
+      border-radius: 50%;
+    }
+    input[type="checkbox"]:checked:after {
+      left: 15px;
+      background: #1a3b30;
+    }
+    #palette {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 10px 0 12px;
+    }
+    .tile {
+      padding: 9px 4px;
+      line-height: 1.25;
+      font-size: 12px;
+      flex-direction: column;
+      background: #252830;
+      border: 1px solid #333842;
+      min-width: 0;
+      gap: 7px;
+    }
+    .tile canvas {
+      width: 42px;
+      height: 42px;
+      image-rendering: pixelated;
+      border-radius: 4px;
+      box-shadow: 0 3px 4px #0003;
+    }
+    .tile.on {
+      border-color: var(--accent);
+      box-shadow: inset 0 0 0 1px var(--accent);
+    }
+    .icon {
+      padding: 7px;
+      min-width: 32px;
+      min-height: 30px;
+    }
+    #add {
+      border: 1px solid #3c414d;
+      min-height: 26px;
+      padding: 4px;
+    }
+    #add svg {
+      width: 16px;
+      height: 16px;
+    }
+    #stage {
+      min-width: 0;
+      min-height: 0;
+      position: relative;
+      background:
+        radial-gradient(circle, #2a2d36 0.8px, transparent 1px) center/20px 20px,
+        #13151b;
+      overflow: hidden;
+    }
+    #screen {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+      outline: none;
+    }
+    .group {
+      position: absolute;
+      background: #20232b;
+      border: 1px solid #373b46;
+      box-shadow: 0 4px 15px #0003;
+      padding: 4px;
+      gap: 3px;
+      border-radius: 10px;
+    }
+    .group button {
+      color: #bfc5d0;
+      font-size: 13px;
+      min-height: 31px;
+    }
+    .group button.on {
+      background: #39404b;
+      border-color: #494f5b;
+      color: white;
+    }
+    #views {
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+    #zoom {
+      right: 18px;
+      bottom: 18px;
+    }
+    #history {
+      left: 18px;
+      bottom: 18px;
+    }
+    #scale {
+      font:
+        12px ui-monospace,
+        monospace;
+      text-align: center;
+      min-width: 52px;
+    }
+    .divider {
+      height: 18px;
+      width: 1px;
+      background: #41454f;
+      margin: 0 3px;
+    }
+    footer {
+      border-top: 1px solid var(--line);
+      min-height: 33px;
+      padding: 5px 17px;
+      color: var(--muted);
+      font-size: 12px;
+      gap: 16px;
+    }
+    footer span {
+      white-space: nowrap;
+    }
+    #status {
+      flex: 1;
+      text-overflow: ellipsis;
+      overflow: hidden;
+    }
+    #coords {
+      font-variant-numeric: tabular-nums;
+    }
+    dialog {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid #474e5c;
+      border-radius: 14px;
+      padding: 24px;
+      width: min(380px, 92vw);
+    }
+    dialog::backdrop {
+      background: #0009;
+    }
+    dialog h2 {
+      font-size: 19px;
+    }
+    input[type="number"] {
+      background: var(--base);
+      padding: 8px;
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      margin: 5px 0 20px;
+    }
+    dialog p {
+      color: var(--muted);
+    }
+    [hidden] {
+      display: none !important;
+    }
+    @media (max-height: 790px) {
+      section {
+        padding: 12px 16px;
+      }
+      .tile {
+        padding: 6px;
+        gap: 5px;
+      }
+      .tile canvas {
+        width: 35px;
+        height: 35px;
+      }
+      h2 {
+        margin-bottom: 9px;
+      }
+      #palette {
+        gap: 6px;
+      }
+    }
+    @media (max-width: 850px) {
+      h1,
+      .files span,
+      #views span {
+        display: none;
+      }
+      main {
+        grid-template-columns: 200px 1fr;
+      }
+      section {
+        padding: 12px;
+      }
+      .brand b {
+        font-size: 17px;
+      }
+      header {
+        padding: 0 11px;
+        height: 55px;
+      }
+      .files {
+        gap: 1px;
+      }
+      .files button {
+        padding: 8px;
+      }
+      .group button {
+        padding: 6px;
+      }
+      #history {
+        bottom: 68px;
+        left: auto;
+        right: 12px;
+      }
+      #zoom {
+        bottom: 12px;
+        right: 12px;
+      }
+    }
+    @media (max-width: 580px) {
+      main {
+        grid-template-columns: 1fr;
+        grid-template-rows: minmax(0, 1fr) 205px;
+      }
+      aside {
+        grid-row: 2;
+        display: grid;
+        grid-template-columns: 148px 1fr;
+        grid-template-rows: auto 1fr;
+        border-top: 1px solid var(--line);
+      }
+      section {
+        padding: 9px;
+      }
+      section:nth-child(2) {
+        grid-column: 2;
+        grid-row: 1/3;
+        overflow: auto;
+      }
+      #palette {
+        grid-template-columns: repeat(auto-fit, minmax(65px, 1fr));
+      }
+      .option {
+        font-size: 11px;
+        gap: 3px;
+      }
+      .option svg,
+      #coords {
+        display: none;
+      }
+      .tools {
+        gap: 2px;
+      }
+      .tools button {
+        padding: 6px 2px;
+        min-height: 30px;
+      }
+      #views {
+        top: 8px;
+      }
+      #history {
+        left: 8px;
+        right: auto;
+        bottom: 8px;
+      }
+      #zoom {
+        right: 8px;
+        bottom: 8px;
+      }
+      footer {
+        min-height: 26px;
+        font-size: 11px;
+        padding: 4px 9px;
+      }
+    }
+  </style>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 30 30" aria-hidden="true">
+        <path fill="currentColor" stroke="none" d="M15 1 29 8.5 15 16 1 8.5Z" />
+        <path stroke-width="3" d="m2 15 13 7 13-7M2 21l13 7 13-7" /></svg
+      ><b>Kinet2D</b>
+      <h1>Редактор карт</h1>
+    </div>
+    <div class="files">
+      <button id="new" data-icon="new" title="Новая карта"><span>Новая карта</span></button>
+      <button id="open" data-icon="open" title="Открыть карту"><span>Открыть</span></button>
+      <button id="save" class="primary" data-icon="save" title="Сохранить карту">
+        <span>Сохранить</span>
+      </button>
+    </div>
+  </header>
+  <main>
+    <aside>
+      <section>
+        <h2>Инструменты</h2>
+        <div class="row tools" id="tools">
+          <button data-tool="brush" data-icon="brush" title="Кисть (B)" class="on"></button>
+          <button data-tool="fill" data-icon="fill" title="Заливка (G)"></button>
+          <button data-tool="erase" data-icon="erase" title="Ластик (E)"></button>
+          <button
+            data-tool="block"
+            data-icon="collision"
+            title="Коллизии (C) · ЛКМ добавить, ПКМ снять"
+          ></button>
+          <button data-tool="hand" data-icon="hand" title="Перемещение (H)"></button>
+        </div>
+      </section>
+      <section>
+        <div class="row">
+          <h2>Текстуры</h2>
+          <button class="icon" id="add" data-icon="plus" title="Загрузить свою текстуру"></button>
+        </div>
+        <div id="palette"></div>
+        <label class="option" title="Применяется к новым мазкам кисти и заливке"
+          >Непроходимая<input id="solid" type="checkbox"
+        /></label>
+      </section>
+      <section>
+        <h2>Отображение</h2>
+        <label class="option"
+          ><span data-icon="grid"></span>Сетка<input id="grid" type="checkbox"
+        /></label>
+        <label class="option"
+          ><span data-icon="collision"></span>Коллизии<input id="collisions" type="checkbox"
+        /></label>
+      </section>
+    </aside>
+    <div id="stage">
+      <canvas id="screen" aria-label="Рабочее поле карты"></canvas>
+      <div class="group" id="views">
+        <button data-view="1" data-icon="side" title="Вид сбоку"><span>Сбоку</span></button>
+        <button data-view="0" data-icon="top" title="Вид сверху"><span>Сверху</span></button>
+        <button data-view="2" data-icon="iso" title="Сверху под углом"><span>Под углом</span></button>
+      </div>
+      <div class="group" id="history">
+        <button id="undo" class="icon" data-icon="undo" title="Отменить (Ctrl+Z)"></button>
+        <button id="redo" class="icon" data-icon="redo" title="Повторить (Ctrl+Shift+Z)"></button>
+      </div>
+      <div class="group" id="zoom">
+        <button class="icon" id="minus" data-icon="minus" title="Уменьшить"></button
+        ><span id="scale"></span>
+        <button class="icon" id="plus" data-icon="plus" title="Увеличить"></button
+        ><i class="divider"></i>
+        <button class="icon" id="fit" data-icon="fit" title="Вписать карту (F)"></button>
+      </div>
+    </div>
+  </main>
+  <footer>
+    <span id="size"></span><i class="divider"></i><span id="status" role="status"></span
+    ><span id="coords"></span>
+  </footer>
+  <input id="file" type="file" accept=".k2m,text/plain" hidden />
+  <input id="image" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+  <dialog id="create">
+    <form id="form">
+      <h2>Новая карта</h2>
+      <p>Размер в клетках. Текущую карту можно вернуть кнопкой отмены.</p>
+      <div class="row">
+        <label>Ширина<input id="width" type="number" value="16" min="1" required /></label>
+        <label>Высота<input id="height" type="number" value="16" min="1" required /></label>
+      </div>
+      <div class="row">
+        <button id="cancel" type="button">Отмена</button><button class="primary">Создать</button>
+      </div>
+    </form>
+  </dialog>
+  <script>
+    "use strict";
+    /*DATA*/
+    const $ = (id) => document.getElementById(id);
+    const paths = {
+      new: "M12 5v14M5 12h14",
+      open: "M3 17V5h6l3 3h8v3M3 19l3-8h16l-3 8z",
+      save: "M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5",
+      brush: "m9 13 9-10q4-2 3 2L11 16M9 13q-4-1-5 4l-2 3q10 2 9-4z",
+      fill: "m5 3 11 11M3 12l8-8 9 9-8 8zM21 17q-3 4 0 4t0-4",
+      erase: "m3 13 10-10 8 8-10 10H8l-5-5zM7 9l8 8m-4 4h10",
+      hand: "M7 12V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-6a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v7q0 7-6 7h-1q-3 0-5-3l-4-6q-1-4 2-2l2 2",
+      top: "M4 4h16v16H4zM4 12h16M12 4v16",
+      side: "M3 18h18M4 15V9h6V5h6v10zM4 12h12",
+      iso: "m2 8 10-5 10 5-10 5zM2 8v8l10 5 10-5V8M12 13v8",
+      grid: "M3 3h18v18H3zM9 3v18m6-18v18M3 9h18M3 15h18",
+      collision: "M4 4h16v16H4zM4 11l7-7m-7 14L18 4m-5 16 7-7",
+      plus: "M12 4v16M4 12h16",
+      minus: "M4 12h16",
+      fit: "M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6",
+      undo: "M9 5 3 11l6 6M3 11h11q7 0 7 8",
+      redo: "m15 5 6 6-6 6m6-6H10q-7 0-7 8",
+    };
+    for (const el of document.querySelectorAll("[data-icon]")) {
+      el.insertAdjacentHTML(
+        "afterbegin",
+        '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="' + paths[el.dataset.icon] + '"/></svg>',
+      );
+      if (el.title) el.setAttribute("aria-label", el.title);
+    }
+    const names = ["", "Трава", "Земля", "Вода", "Песок", "Ель", "Камень", "Мост", "Цветы"];
+    const byte = (n) => n.toString(16).padStart(2, "0");
+    function check(ok) {
+      if (!ok) throw Error("Проверьте размер, текстуры и формат K2M1");
+    }
+    function decode(s) {
+      const parts = s.trim().split(/\s+/);
+      let i = 0;
+      const number = () => {
+        const token = parts[i++];
+        check(/^\d+$/.test(token));
+        return Number(token);
+      };
+      check(parts[i++] === "K2M1");
+      const w = number(),
+        h = number(),
+        view = number(),
+        count = number();
+      check(
+        w >= 1 && h >= 1 && w <= maxSize && h <= maxSize && view <= 2 && count <= maxTexture - builtin,
+      );
+      const textures = {};
+      for (let k = 0; k < count; k++) {
+        const id = number(),
+          rgb = parts[i++];
+        check(id > builtin && id <= maxTexture && !textures[id] && /^[a-f0-9]{1536}$/i.test(rgb));
+        textures[id] = rgb;
+      }
+      const cells = new Uint8Array(w * h);
+      for (let y = 0; y < h; y++) {
+        const row = parts[i++];
+        check(row && row.length === 2 * w && /^[a-f0-9]+$/i.test(row));
+        for (let x = 0; x < w; x++) {
+          const n = parseInt(row.slice(2 * x, 2 * x + 2), 16),
+            id = n & 127;
+          check(id <= builtin || textures[id]);
+          cells[x + w * y] = n;
+        }
+      }
+      check(i === parts.length);
+      return { w, h, view, textures, cells };
+    }
+    function encode(m) {
+      const extra = Object.entries(m.textures);
+      const lines = [["K2M1", m.w, m.h, m.view, extra.length].join(" ")];
+      for (const [id, rgb] of extra) lines.push(id + " " + rgb);
+      for (let i = 0; i < m.cells.length; i += m.w)
+        lines.push(Array.from(m.cells.subarray(i, i + m.w), byte).join(""));
+      return lines.join("\n") + "\n";
+    }
+    function bitmap(width, height) {
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      return canvas;
+    }
+    function makeTile(pixels) {
+      const canvas = bitmap(32, 40),
+        ctx = canvas.getContext("2d");
+      const image = ctx.createImageData(32, 40);
+      const rgba = new DataView(image.data.buffer);
+      pixels.forEach((v, i) => rgba.setUint32(i * 4, v));
+      ctx.putImageData(image, 0, 0);
+      return canvas;
+    }
+    for (const v of views) v.tiles = [null, ...v.tiles.map(makeTile)];
+    function customTile(rgb, view) {
+      const colors = rgb.match(/.{6}/g).map((s) => parseInt(s + "ff", 16));
+      return makeTile(
+        views[view].samples.map((sample) => {
+          if (!sample) return 0;
+          const color = colors[sample & 255],
+            shade = sample >>> 8;
+          let rgba = 255;
+          for (const shift of [8, 16, 24])
+            rgba |= Math.floor((((color >>> shift) & 255) * shade) / 10) << shift;
+          return rgba;
+        }),
+      );
+    }
+    let map = decode(initial),
+      material = 1,
+      tool = "brush",
+      zoom = 1,
+      origin = [0, 0],
+      hover = null,
+      drag = null;
+    const screen = $("screen"),
+      past = [],
+      future = [];
+    const layer = bitmap(1, 1),
+      ctx = layer.getContext("2d"),
+      output = screen.getContext("2d");
+    let dirty = true,
+      frame = 0;
+    const message = (s) => ($("status").textContent = s);
+    const size = () => [$("stage").clientWidth, $("stage").clientHeight];
+    function palette() {
+      $("palette").replaceChildren();
+      for (const v of views) v.tiles.length = builtin + 1;
+      for (const [id, rgb] of Object.entries(map.textures)) {
+        views.forEach((v, i) => (v.tiles[id] = customTile(rgb, i)));
+      }
+      views[0].tiles.forEach((tile, id) => {
+        if (!tile) return;
+        const button = document.createElement("button"),
+          thumb = bitmap(16, 16);
+        thumb.getContext("2d").drawImage(tile, 8, 16, 16, 16, 0, 0, 16, 16);
+        button.className = "tile";
+        button.dataset.id = id;
+        button.append(thumb, names[id] || "Своя " + (id - builtin));
+        button.onclick = () => select(id);
+        $("palette").append(button);
+      });
+      $("add").disabled = Object.keys(map.textures).length >= maxTexture - builtin;
+      select(views[0].tiles[material] ? material : 1);
+    }
+    function select(id) {
+      material = id;
+      $("solid").checked = [3, 5, 6].includes(id);
+      for (const el of $("palette").children) el.classList.toggle("on", +el.dataset.id === id);
+      if (tool !== "fill") setTool("brush");
+    }
+    function setTool(t) {
+      tool = t;
+      if (t === "block") {
+        $("collisions").checked = true;
+        message("ЛКМ — добавить коллизию  ·  ПКМ — снять коллизию");
+      } else {
+        message("ЛКМ — инструмент  ·  ПКМ — стереть  ·  Колесо — масштаб");
+      }
+      draw();
+      for (const el of $("tools").children) el.classList.toggle("on", el.dataset.tool === t);
+      screen.style.cursor = t === "hand" ? "grab" : "crosshair";
+    }
+    function point(x, y) {
+      const [a, b, c, d] = views[map.view].basis;
+      return [origin[0] + zoom * (a * x + c * y), origin[1] + zoom * (b * x + d * y)];
+    }
+    function pick(px, py) {
+      const [a, b, c, d] = views[map.view].basis,
+        det = (a * d - b * c) * zoom;
+      const u = px - origin[0],
+        v = py - origin[1];
+      const x = Math.floor((u * d - v * c) / det + 0.5),
+        y = Math.floor((a * v - b * u) / det + 0.5);
+      return x >= 0 && y >= 0 && x < map.w && y < map.h ? x + y * map.w : null;
+    }
+    function fit() {
+      const [w, h] = size(),
+        [a, b, c, d] = views[map.view].basis;
+      const width = Math.abs(a) * map.w + Math.abs(c) * map.h,
+        height = Math.abs(b) * map.w + Math.abs(d) * map.h;
+      zoom = Math.min(8, (w - 32) / width, Math.max(30, h - 125) / (height + 20));
+      origin = [
+        (w - zoom * (a * (map.w - 1) + c * (map.h - 1))) / 2,
+        (h - zoom * (b * (map.w - 1) + d * (map.h - 1))) / 2 + zoom * 5,
+      ];
+      draw();
+    }
+    function outline(x, y, fill, stroke, width, ctx) {
+      const [cx, cy] = point(x, y),
+        [a, b, c, d] = views[map.view].basis;
+      ctx.beginPath();
+      for (const [u, v] of [
+        [-1, -1],
+        [1, -1],
+        [1, 1],
+        [-1, 1],
+      ]) {
+        ctx.lineTo(cx + (zoom * (a * u + c * v)) / 2, cy + (zoom * (b * u + d * v)) / 2);
+      }
+      ctx.closePath();
+      if (fill) {
+        ctx.fillStyle = fill;
+        ctx.fill();
+      }
+      ctx.lineWidth = width;
+      ctx.strokeStyle = stroke;
+      ctx.stroke();
+    }
+    function draw(rebuild = true) {
+      if (rebuild) dirty = true;
+      if (!frame) frame = requestAnimationFrame(render);
+    }
+    function render() {
+      frame = 0;
+      const [w, h] = size(),
+        ratio = window.devicePixelRatio || 1;
+      if (screen.width !== Math.round(w * ratio) || screen.height !== Math.round(h * ratio)) {
+        screen.width = Math.round(w * ratio);
+        screen.height = Math.round(h * ratio);
+      }
+      if (dirty) {
+        dirty = false;
+        if (layer.width !== screen.width || layer.height !== screen.height) {
+          layer.width = screen.width;
+          layer.height = screen.height;
+        }
+        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+        ctx.imageSmoothingEnabled = false;
+        const view = views[map.view];
+        const grid = $("grid").checked,
+          collisions = $("collisions").checked;
+        for (let row = 0; row < map.h; row++) {
+          const y = map.view === 1 ? map.h - row - 1 : row;
+          for (let x = 0; x < map.w; x++) {
+            const n = map.cells[x + map.w * y] & 127;
+            if (!n) continue;
+            const [cx, cy] = point(x, y);
+            if (cx < -16 * zoom || cx > w + 16 * zoom || cy < -16 * zoom || cy > h + 24 * zoom)
+              continue;
+            ctx.drawImage(view.tiles[n], cx - 16 * zoom, cy - 24 * zoom, 32 * zoom, 40 * zoom);
+          }
+        }
+        if (grid || collisions) {
+          for (let y = 0; y < map.h; y++)
+            for (let x = 0; x < map.w; x++) {
+              const solid = collisions && map.cells[x + y * map.w] & 128;
+              const [cx, cy] = point(x, y);
+              if (cx < -16 * zoom || cx > w + 16 * zoom || cy < -8 * zoom || cy > h + 8 * zoom)
+                continue;
+              if (solid || grid)
+                outline(
+                  x,
+                  y,
+                  solid ? "#ff58655c" : null,
+                  solid ? "#ff8793" : "#aabbd653",
+                  solid ? 1.5 : 0.65,
+                  ctx,
+                );
+            }
+        }
+      }
+      output.resetTransform();
+      output.clearRect(0, 0, screen.width, screen.height);
+      output.drawImage(layer, 0, 0);
+      output.setTransform(ratio, 0, 0, ratio, 0, 0);
+      if (hover !== null && tool !== "hand")
+        outline(hover % map.w, Math.floor(hover / map.w), "#ffffff33", "#fff", 1.7, output);
+      $("scale").textContent = Math.round(zoom * 100) + "%";
+      $("size").textContent = map.w + " × " + map.h;
+      $("coords").textContent =
+        hover === null ? "" : "X " + (hover % map.w) + "   Y " + Math.floor(hover / map.w);
+      $("undo").disabled = !past.length;
+      $("redo").disabled = !future.length;
+      for (const button of $("views").children)
+        button.classList.toggle("on", +button.dataset.view === map.view);
+    }
+    function record() {
+      past.push(structuredClone(map));
+      if (past.length > 40) past.shift();
+      future.length = 0;
+    }
+    function restore(from, to) {
+      if (!from.length) return;
+      const prev = from.pop();
+      const resize = prev.view !== map.view || prev.w !== map.w || prev.h !== map.h;
+      to.push(map);
+      map = prev;
+      hover = null;
+      drag = null;
+      palette();
+      if (!map.cells.some((n) => n & 127)) $("grid").checked = true;
+      if (resize) fit();
+      else draw();
+    }
+    function paint(i) {
+      if (i === null || drag.last === i) return;
+      const old = map.cells[i];
+      let n = material + ($("solid").checked ? 128 : 0);
+      if (tool === "block") n = drag.erase ? old & 127 : old | 128;
+      else if (tool === "erase" || drag.erase) n = 0;
+      if (!drag.saved && old !== n) {
+        record();
+        drag.saved = true;
+      }
+      drag.last = i;
+      if (old === n) return;
+      map.cells[i] = n;
+      if (tool === "fill" && !drag.erase) {
+        const stack = [i];
+        const visit = (j) => {
+          if (map.cells[j] === old) {
+            map.cells[j] = n;
+            stack.push(j);
+          }
+        };
+        while (stack.length) {
+          const j = stack.pop();
+          if (j % map.w > 0) visit(j - 1);
+          if (j % map.w < map.w - 1) visit(j + 1);
+          visit(j - map.w);
+          visit(j + map.w);
+        }
+      }
+    }
+    screen.oncontextmenu = (e) => e.preventDefault();
+    screen.onpointerdown = (e) => {
+      if (drag) return;
+      screen.setPointerCapture(e.pointerId);
+      drag = {
+        pan: tool === "hand" || e.button === 1,
+        erase: e.button === 2,
+        x: e.offsetX,
+        y: e.offsetY,
+      };
+      hover = pick(e.offsetX, e.offsetY);
+      if (!drag.pan) paint(hover);
+      draw();
+    };
+    screen.onpointermove = (e) => {
+      if (drag?.pan) {
+        origin[0] += e.offsetX - drag.x;
+        origin[1] += e.offsetY - drag.y;
+      } else if (drag && tool !== "fill") {
+        const dx = e.offsetX - drag.x,
+          dy = e.offsetY - drag.y;
+        const steps = Math.ceil(Math.hypot(dx, dy) / (4 * zoom));
+        for (let k = 1; k <= steps; k++)
+          paint(pick(drag.x + (dx * k) / steps, drag.y + (dy * k) / steps));
+      }
+      if (drag) {
+        drag.x = e.offsetX;
+        drag.y = e.offsetY;
+      }
+      hover = pick(e.offsetX, e.offsetY);
+      draw(!!drag);
+    };
+    screen.onlostpointercapture = () => {
+      drag = null;
+    };
+    screen.onpointerup = screen.onpointercancel = () => {
+      drag = null;
+    };
+    screen.onpointerleave = () => {
+      hover = null;
+      draw(false);
+    };
+    function scale(factor, px = size()[0] / 2, py = size()[1] / 2) {
+      const next = Math.max(0.01, Math.min(16, zoom * factor));
+      origin = [px + ((origin[0] - px) * next) / zoom, py + ((origin[1] - py) * next) / zoom];
+      zoom = next;
+      draw();
+    }
+    screen.onwheel = (e) => {
+      e.preventDefault();
+      scale(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.offsetX, e.offsetY);
+    };
+    $("minus").onclick = () => scale(1 / 1.2);
+    $("plus").onclick = () => scale(1.2);
+    $("fit").onclick = fit;
+    $("undo").onclick = () => restore(past, future);
+    $("redo").onclick = () => restore(future, past);
+    $("grid").onchange = $("collisions").onchange = draw;
+    for (const button of $("views").children)
+      button.onclick = () => {
+        const view = +button.dataset.view;
+        if (view !== map.view) {
+          record();
+          map.view = view;
+          hover = null;
+          fit();
+        }
+      };
+    for (const button of $("tools").children) button.onclick = () => setTool(button.dataset.tool);
+    $("width").max = $("height").max = maxSize;
+    $("new").onclick = () => $("create").showModal();
+    $("cancel").onclick = () => $("create").close();
+    $("form").onsubmit = (e) => {
+      e.preventDefault();
+      record();
+      const w = +$("width").value,
+        h = +$("height").value;
+      map = { w, h, view: map.view, textures: map.textures, cells: new Uint8Array(w * h) };
+      $("grid").checked = true;
+      $("create").close();
+      setTool("brush");
+      fit();
+      message("Новая карта");
+    };
+    $("open").onclick = () => $("file").click();
+    $("file").onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        check(file.size < 1000000);
+        const loaded = decode(await file.text());
+        record();
+        map = loaded;
+        hover = null;
+        $("grid").checked = !map.cells.some((n) => n & 127);
+        palette();
+        fit();
+        message(file.name);
+      } catch (err) {
+        message(err.message);
+      }
+      e.target.value = "";
+    };
+    $("add").onclick = () => $("image").click();
+    $("image").onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const bitmapImage = await createImageBitmap(file);
+        const brush = bitmap(16, 16).getContext("2d");
+        brush.fillStyle = "#15171b";
+        brush.fillRect(0, 0, 16, 16);
+        brush.drawImage(bitmapImage, 0, 0, 16, 16);
+        bitmapImage.close();
+        const data = brush.getImageData(0, 0, 16, 16).data;
+        const rgb = Array.from(data)
+          .filter((_, i) => i % 4 !== 3)
+          .map(byte)
+          .join("");
+        let id = builtin + 1;
+        while (map.textures[id]) id++;
+        check(id <= maxTexture);
+        record();
+        map.textures[id] = rgb;
+        palette();
+        select(id);
+        draw();
+        message("Текстура добавлена · 16 × 16 RGB");
+      } catch {
+        message("Не удалось добавить изображение");
+      }
+      e.target.value = "";
+    };
+    $("save").onclick = () => {
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob([encode(map)], { type: "text/plain" }));
+      link.download = "map.k2m";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      message("Карта экспортирована · map.k2m");
+    };
+    window.onkeydown = (e) => {
+      if ($("create").open || drag) return;
+      const key = e.code;
+      if (e.ctrlKey || e.metaKey) {
+        if (key === "KeyZ") {
+          e.preventDefault();
+          $(e.shiftKey ? "redo" : "undo").click();
+        }
+        if (key === "KeyS") {
+          e.preventDefault();
+          $("save").click();
+        }
+        return;
+      }
+      const t = { KeyB: "brush", KeyG: "fill", KeyE: "erase", KeyH: "hand", KeyC: "block" }[key];
+      if (t) setTool(t);
+      if (key === "KeyF") fit();
+    };
+    $("grid").checked = !map.cells.some((n) => n & 127);
+    palette();
+    fit();
+    new ResizeObserver(fit).observe($("stage"));
+  </script>
+</html>

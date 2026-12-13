@@ -35,14 +35,28 @@
 extern crate alloc;
 
 mod clock;
-mod collision;
-mod math;
-mod world;
+#[cfg(feature = "std")]
+extern crate std;
+
+pub mod audio;
+pub mod events;
+pub mod graphics;
+#[cfg(feature = "gui")]
+pub mod gui;
+pub mod map;
+/// Векторы и единицы измерения.
+pub mod math;
+/// Сущности и системы симуляции.
+pub mod objects;
+/// Коллайдеры, контакты и слои.
+pub mod physics;
+pub mod platform;
+pub mod resources;
 
 pub use clock::{FixedClock, TickBatch};
-pub use collision::{Collider, Contact, ContactStats, Filter, Normal};
 pub use math::{Vec2, SUBPIXELS};
-pub use world::{Body, BodyMut, Entity, World};
+pub use objects::{Body, BodyMut, Entity, World};
+pub use physics::{Collider, Contact, ContactStats, Filter, Normal};
 
 /// Возможные ошибки конфигурации и изменения мира.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
