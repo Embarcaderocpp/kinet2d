@@ -132,16 +132,27 @@ impl Map {
     /// Строгие пересечения AABB со сплошными клетками, независимо от камеры.
     /// Возвращает индексы клеток. Пустое пространство за краями проходимо.
     pub fn overlaps(&self, center: Vec2, body: Collider) -> impl Iterator<Item = (u16, u16)> + '_ {
-        let range = |p: i32, half: i32, limit: u16| {
-            let unit = i64::from(SUBPIXELS);
-            let start = (i64::from(p) - i64::from(half)).div_euclid(unit);
-            let end = (i64::from(p) + i64::from(half) + unit - 1).div_euclid(unit);
-            let clip = |v: i64| v.clamp(0, i64::from(limit)) as u16;
-            clip(start)..clip(end)
-        };
         let half = body.half_size();
-        let xs = range(center.x, half.x, self.width);
-        range(center.y, half.y, self.height)
+        let (x, y) = (i64::from(center.x), i64::from(center.y));
+        let (dx, dy) = (i64::from(half.x), i64::from(half.y));
+        self.solid_rect(x - dx, x + dx, y - dy, y + dy)
+    }
+
+    // Полуоткрытая область в субпикселях. Широкая арифметика нужна на границах i32.
+    pub(crate) fn solid_rect(
+        &self,
+        left: i64,
+        right: i64,
+        top: i64,
+        bottom: i64,
+    ) -> impl Iterator<Item = (u16, u16)> + '_ {
+        let range = |lo: i64, hi: i64, limit: u16| {
+            let unit = i64::from(SUBPIXELS);
+            let clip = |v: i64| v.clamp(0, i64::from(limit)) as u16;
+            clip(lo.div_euclid(unit))..clip((hi + unit - 1).div_euclid(unit))
+        };
+        let xs = range(left, right, self.width);
+        range(top, bottom, self.height)
             .flat_map(move |y| xs.clone().map(move |x| (x, y)))
             .filter(|&(x, y)| self.get(x, y).is_some_and(|t| t.solid))
     }

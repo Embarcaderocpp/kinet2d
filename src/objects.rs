@@ -233,6 +233,20 @@ impl<T> World<T> {
         }
     }
 
+    // Обновление позиций на месте без создания копии мира или массива ID.
+    #[cfg(feature = "service-physics")]
+    pub(crate) fn motion(
+        &mut self,
+        mut update: impl FnMut(Entity, &mut Vec2, &mut Vec2, Option<Collider>),
+    ) {
+        for (i, &owner) in self.owners.iter().enumerate() {
+            let id = self.id(owner);
+            let index = self.slots[owner as usize].collider_or_next;
+            let shape = self.colliders.get(index as usize).map(|a| a.shape);
+            update(id, &mut self.positions[i], &mut self.velocities[i], shape);
+        }
+    }
+
     /// Добавляет или заменяет коллайдер. Замену можно выполнить и при полном лимите.
     pub fn set_collider(&mut self, entity: Entity, shape: Collider) -> Result<(), Error> {
         let body = self.locate(entity).ok_or(Error::UnknownEntity)? as u32;

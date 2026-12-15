@@ -153,7 +153,82 @@ fn verify_map_frame() {
     println!("map / cameras / clipping / events / audio: {allocations} allocations");
 }
 
+#[cfg(feature = "services")]
+fn verify_services() {
+    use kinet2d::{graphics::Camera, map::Tile, services::*};
+    use std::time::Duration;
+
+    let mut scenes = SceneService::new(2).unwrap();
+    for id in 0..2 {
+        let maps = MapService::generate(8, 8, Camera::Top, 0, |x, _| Tile {
+            texture: 1,
+            solid: x == 2,
+        })
+        .unwrap();
+        let mut world = World::with_capacity(4, 4).unwrap();
+        let entity = world
+            .spawn(
+                Vec2::from_raw(384, 384),
+                Vec2::ZERO,
+                Sprite {
+                    texture: 5,
+                    visible: true,
+                    order: 0,
+                },
+            )
+            .unwrap();
+        world
+            .set_collider(entity, Collider::new(Vec2::from_raw(64, 64)).unwrap())
+            .unwrap();
+        scenes.create(id, Scene { world, maps }).unwrap();
+    }
+    let mut render = RenderService::new(4).unwrap();
+    let mut frame = vec![[0; 3]; 128 * 128];
+    let mut resources = ResourceService::new(1).unwrap();
+    resources
+        .load_with(0, || Ok::<_, ()>([255i16, -255]))
+        .unwrap();
+    let mut input = InputService::<1>::default();
+    let mut audio = AudioService::<2>::default();
+    let mut events = EventService::new(&[4]).unwrap();
+    let mut time = TimeService::new(Duration::from_millis(10), 2, 1).unwrap();
+    time.schedule(0, 2, true);
+    let physics = PhysicsService::default();
+    let mut samples = [0; 32];
+
+    let before = CALLS.load(Ordering::Relaxed);
+    for _ in 0..32 {
+        input.begin_frame();
+        input.apply(Input::Axis(0, 0, 256));
+        time.advance(Duration::from_millis(10), |_, _| {
+            scenes.switch(1 - scenes.active_id().unwrap()).unwrap();
+        });
+        let scene = scenes.active_mut().unwrap();
+        for body in scene.world.bodies_mut() {
+            body.velocity.x = i32::from(input.axis(0, 0).unwrap());
+        }
+        physics.step(&mut scene.world, &scene.maps, |hit| {
+            events.send(0, hit).unwrap()
+        });
+        assert!(events.receive(0).is_some());
+        audio.play(resources.get(0).unwrap(), 255).unwrap();
+        audio.mix(&mut samples);
+        black_box(&samples);
+        render
+            .render(&scene.maps, &scene.world, 128, &mut frame, |body| {
+                Some(*body.data)
+            })
+            .unwrap();
+        black_box(&frame);
+    }
+    let allocations = CALLS.load(Ordering::Relaxed) - before;
+    assert_eq!(allocations, 0);
+    println!("9 services / 32 frames: {allocations} allocations");
+}
+
 fn main() {
+    #[cfg(feature = "services")]
+    verify_services();
     verify_map_frame();
     verify_allocations();
     measure("motion", 10_000, 100, 4, false, 500);

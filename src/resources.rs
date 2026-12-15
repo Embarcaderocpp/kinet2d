@@ -17,6 +17,16 @@ impl<T> Resources<T> {
         Ok(Self(slots))
     }
 
+    /// Число доступных ключей, включая пустые слоты.
+    pub fn capacity(&self) -> usize {
+        self.0.len()
+    }
+
+    /// Изменяемая ссылка на занятый слот.
+    pub fn get_mut(&mut self, key: usize) -> Option<&mut T> {
+        self.0.get_mut(key)?.as_mut()
+    }
+
     /// Возвращает предыдущий ресурс. Ошибка содержит переданное значение.
     pub fn insert(&mut self, key: usize, value: T) -> Result<Option<T>, T> {
         match self.0.get_mut(key) {

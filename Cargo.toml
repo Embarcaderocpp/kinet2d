@@ -1,6 +1,6 @@
 [package]
 name = "kinet2d"
-version = "0.1.0"
+version = "0.3.0"
 edition = "2021"
 rust-version = "1.85"
 description = "Bounded-memory, fixed-step 2D game simulation"
@@ -15,6 +15,26 @@ harness = false
 
 [features]
 default = []
+services = [
+    "service-scene",
+    "service-render",
+    "service-physics",
+    "service-audio",
+    "service-resource",
+    "service-input",
+    "service-event",
+    "service-time",
+    "service-map",
+]
+service-scene = ["service-map"]
+service-render = ["service-map"]
+service-physics = ["service-map"]
+service-audio = []
+service-resource = []
+service-input = []
+service-event = []
+service-time = []
+service-map = []
 std = []
 gui = ["std"]
 
@@ -25,3 +45,7 @@ required-features = ["gui"]
 [[example]]
 name = "map"
 required-features = ["std"]
+
+[[example]]
+name = "services"
+required-features = ["services"]

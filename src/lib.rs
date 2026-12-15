@@ -52,6 +52,7 @@ pub mod objects;
 pub mod physics;
 pub mod platform;
 pub mod resources;
+pub mod services;
 
 pub use clock::{FixedClock, TickBatch};
 pub use math::{Vec2, SUBPIXELS};
@@ -61,11 +62,11 @@ pub use physics::{Collider, Contact, ContactStats, Filter, Normal};
 /// Возможные ошибки конфигурации и изменения мира.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Error {
-    /// Лимит коллайдеров больше лимита сущностей или индекс не помещается в `u32`.
+    /// Недопустимые лимиты хранилища или размеры кадра.
     InvalidLimits,
     /// Аллокатор отклонил запрос либо размер массива превышает возможности платформы.
     Allocation,
-    /// Лимит сущностей исчерпан и свободного слота нет.
+    /// Исчерпан лимит сущностей мира или видимых объектов рендерера.
     EntityLimit,
     /// Все места для коллайдеров заняты.
     ColliderLimit,
@@ -80,8 +81,8 @@ pub enum Error {
 impl core::fmt::Display for Error {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         f.write_str(match self {
-            Self::InvalidLimits => "invalid entity or collider capacity",
-            Self::Allocation => "unable to reserve world storage",
+            Self::InvalidLimits => "invalid capacity or frame dimensions",
+            Self::Allocation => "unable to reserve storage",
             Self::EntityLimit => "entity capacity reached",
             Self::ColliderLimit => "collider capacity reached",
             Self::UnknownEntity => "unknown entity",

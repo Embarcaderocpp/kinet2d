@@ -18,9 +18,14 @@ impl<T> Queue<T> {
         Ok(Self { items, limit })
     }
 
+    /// Следующая отправка потребует предварительного чтения.
+    pub fn is_full(&self) -> bool {
+        self.items.len() == self.limit
+    }
+
     /// Добавляет событие в конец очереди.
     pub fn send(&mut self, event: T) -> Result<(), T> {
-        if self.items.len() == self.limit {
+        if self.is_full() {
             return Err(event);
         }
         self.items.push_back(event);

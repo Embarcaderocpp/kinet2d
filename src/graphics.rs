@@ -64,21 +64,48 @@ impl Camera {
         if width == 0 {
             return;
         }
-        let height = target.len() / width;
+        let size = (width, target.len() / width);
         for cmd in self.scene(map) {
             let x = i64::from(origin.0) + i64::from(cmd.center.0);
             let y = i64::from(origin.1) + i64::from(cmd.center.1);
-            if x + 16 <= 0 || y + 16 <= 0 || x - 16 >= width as i64 || y - 24 >= height as i64 {
-                continue;
-            }
-            self.rasterize(map, cmd.tile.texture, |dx, dy, color| {
-                let px = x + i64::from(dx);
-                let py = y + i64::from(dy);
-                if (0..width as i64).contains(&px) && (0..height as i64).contains(&py) {
-                    target[py as usize * width + px as usize] = color;
-                }
-            });
+            self.blit(map, cmd.tile.texture, (x, y), size, target);
         }
+    }
+
+    // Габариты материала включают крону ели и нижнюю грань изометрического блока.
+    pub(crate) fn in_view(
+        self,
+        id: u8,
+        (x, y): (i64, i64),
+        (width, height): (usize, usize),
+    ) -> bool {
+        let (radius, bottom) = if self == Self::Angled {
+            (16, 13)
+        } else {
+            (8, 8)
+        };
+        let top = if id == 5 && self != Self::Top { 21 } else { 8 };
+        x + radius > 0 && y + bottom > 0 && x - radius < width as i64 && y - top < height as i64
+    }
+
+    pub(crate) fn blit(
+        self,
+        map: &Map,
+        id: u8,
+        (x, y): (i64, i64),
+        (width, height): (usize, usize),
+        target: &mut [[u8; 3]],
+    ) {
+        if !self.in_view(id, (x, y), (width, height)) {
+            return;
+        }
+        self.rasterize(map, id, |dx, dy, color| {
+            let px = x + i64::from(dx);
+            let py = y + i64::from(dy);
+            if (0..width as i64).contains(&px) && (0..height as i64).contains(&py) {
+                target[py as usize * width + px as usize] = color;
+            }
+        });
     }
 
     pub(crate) fn surface(self, mut emit: impl FnMut(i32, i32, usize)) {

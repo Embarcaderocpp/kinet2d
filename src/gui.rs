@@ -79,3 +79,6 @@ pub fn html(map: &Map) -> String {
     data.push_str("];");
     include_str!("editor.template.html").replace("/*DATA*/", &data)
 }
+
+mod server;
+pub use server::EditorServer;

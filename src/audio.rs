@@ -47,20 +47,25 @@ impl<'a, const N: usize> Mixer<'a, N> {
     /// Перезаписывает выходной буфер, ограничивая сумму диапазоном i16.
     pub fn mix(&mut self, output: &mut [i16]) {
         for sample in output {
-            let mut sum = 0i64;
-            for slot in &mut self.voices {
-                let Some(v) = slot else { continue };
-                sum += i64::from(v.samples[v.cursor]) * i64::from(v.gain);
-                v.cursor += 1;
-                if v.cursor == v.samples.len() {
-                    if v.repeat {
-                        v.cursor = 0;
-                    } else {
-                        *slot = None;
-                    }
+            *sample = (self.next_sum() / 255).clamp(i16::MIN as i64, i16::MAX as i64) as i16;
+        }
+    }
+
+    // До общей регулировки громкости сохраняем запас для смешивания каналов.
+    pub(crate) fn next_sum(&mut self) -> i64 {
+        let mut sum = 0i64;
+        for slot in &mut self.voices {
+            let Some(v) = slot else { continue };
+            sum += i64::from(v.samples[v.cursor]) * i64::from(v.gain);
+            v.cursor += 1;
+            if v.cursor == v.samples.len() {
+                if v.repeat {
+                    v.cursor = 0;
+                } else {
+                    *slot = None;
                 }
             }
-            *sample = (sum / 255).clamp(i16::MIN as i64, i16::MAX as i64) as i16;
         }
+        sum
     }
 }
