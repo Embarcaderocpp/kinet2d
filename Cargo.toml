@@ -36,6 +36,7 @@ service-event = []
 service-time = []
 service-map = []
 std = []
+logging = ["std"]
 gui = ["std"]
 
 [[example]]
@@ -49,3 +50,11 @@ required-features = ["std"]
 [[example]]
 name = "services"
 required-features = ["services"]
+
+[[example]]
+name = "coins"
+required-features = ["service-map"]
+
+[[example]]
+name = "bridge"
+required-features = ["service-map"]

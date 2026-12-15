@@ -107,6 +107,7 @@ impl<const P: usize> InputService<P> {
 
     /// Применяет событие. Возвращает false при неизвестном коде устройства или кнопки.
     pub fn apply(&mut self, event: Input) -> bool {
+        service_log!("input {event:?}");
         match event {
             Input::Button(key, down) => {
                 let button = match key {

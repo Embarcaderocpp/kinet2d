@@ -39,6 +39,7 @@ impl MapService {
         layers
             .try_reserve_exact(extra.checked_add(1).ok_or(MapError::Allocation)?)
             .map_err(|_| MapError::Allocation)?;
+        service_log!("base size={:?} extra={extra}", base.size());
         layers.push(base.into());
         Ok(Self {
             layers,
@@ -80,12 +81,16 @@ impl MapService {
             return Err(layer);
         }
         self.layers.push(layer);
+        service_log!("added layer={id}");
         Ok(id)
     }
 
     /// Снимает слой со сдвигом индексов. Последний слой сохраняется.
     pub fn remove(&mut self, id: usize) -> Option<Layer> {
-        (self.layers.len() > 1 && id < self.layers.len()).then(|| self.layers.remove(id))
+        (self.layers.len() > 1 && id < self.layers.len()).then(|| {
+            service_log!("removed layer={id}");
+            self.layers.remove(id)
+        })
     }
 
     /// Пары (индекс слоя, координаты клетки) для сплошных пересечений.

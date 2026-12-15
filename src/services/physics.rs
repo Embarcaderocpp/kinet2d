@@ -47,6 +47,7 @@ impl PhysicsService {
                 let target = axis.component(*pos).saturating_add(speed);
                 let hit = axis.sweep(maps, *pos, target, shape);
                 if let Some((stop, layer, cell)) = hit {
+                    service_log!("blocked entity={entity:?} layer={layer} cell={cell:?}");
                     axis.set(pos, stop);
                     axis.set(vel, 0);
                     emit(Collision::Tile {
@@ -59,7 +60,9 @@ impl PhysicsService {
                 }
             }
         });
-        world.visit_contacts(|contact, _, _| emit(Collision::Bodies(contact)))
+        let stats = world.visit_contacts(|contact, _, _| emit(Collision::Bodies(contact)));
+        service_log!("step bodies={} contacts={}", world.len(), stats.contacts);
+        stats
     }
 }
 

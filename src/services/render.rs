@@ -89,6 +89,7 @@ impl RenderService {
                 continue;
             }
             if self.commands.len() == self.limit {
+                service_log!("sprite limit exceeded limit={}", self.limit);
                 return Err(Error::EntityLimit);
             }
             self.commands.push(Command { id, sprite, center });
@@ -101,6 +102,7 @@ impl RenderService {
         for cmd in &self.commands {
             camera.blit(base, cmd.sprite.texture, cmd.center, size, target);
         }
+        service_log!("camera={camera:?} sprites={}", self.commands.len());
         Ok(self.commands.len())
     }
 }

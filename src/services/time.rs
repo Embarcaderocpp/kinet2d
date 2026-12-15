@@ -28,6 +28,7 @@ impl TimeService {
     /// Меняет режим паузы. Доля неполного шага сохраняется.
     pub fn set_paused(&mut self, paused: bool) {
         self.paused = paused;
+        service_log!("paused={paused}");
     }
 
     /// Время выполненных шагов с насыщением при переполнении.
@@ -61,6 +62,7 @@ impl TimeService {
         let batch = self
             .clock
             .advance(if self.paused { Duration::ZERO } else { delta });
+        service_log!("ticks={} dropped={:?}", batch.ticks, batch.dropped);
         let simulated = self.clock.tick_duration().saturating_mul(batch.ticks);
         self.elapsed = self.elapsed.saturating_add(simulated);
         if self.timers.capacity() == 0 {
@@ -78,6 +80,7 @@ impl TimeService {
                     } else {
                         self.timers.remove(id);
                     }
+                    service_log!("timer={id} tick={tick}");
                     fired(tick, id);
                 }
             }

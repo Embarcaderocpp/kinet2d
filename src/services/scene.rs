@@ -56,6 +56,7 @@ impl<T> SceneService<T> {
         }
         self.slots.insert(id, scene).map_err(|_| SceneError::Slot)?;
         self.active.get_or_insert(id);
+        service_log!("created scene={id}");
         Ok(())
     }
 
@@ -79,6 +80,7 @@ impl<T> SceneService<T> {
     pub fn switch(&mut self, id: usize) -> Result<(), SceneError> {
         self.slots.get(id).ok_or(SceneError::Slot)?;
         self.active = Some(id);
+        service_log!("activated scene={id}");
         Ok(())
     }
 
@@ -102,6 +104,8 @@ impl<T> SceneService<T> {
         if self.active == Some(id) {
             self.active = None;
         }
-        self.slots.remove(id)
+        let scene = self.slots.remove(id);
+        service_log!("unload scene={id} found={}", scene.is_some());
+        scene
     }
 }

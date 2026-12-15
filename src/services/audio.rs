@@ -26,11 +26,14 @@ impl<const N: usize> Default for AudioService<'_, N> {
 impl<'a, const N: usize> AudioService<'a, N> {
     /// Воспроизводит эффект один раз. None означает пустой источник или занятые голоса.
     pub fn play(&mut self, pcm: &'a [i16], gain: u8) -> Option<usize> {
-        self.effects.play(pcm, gain, false)
+        let voice = self.effects.play(pcm, gain, false);
+        service_log!("play voice={voice:?} gain={gain}");
+        voice
     }
 
     /// Останавливает эффект по номеру голоса.
     pub fn stop(&mut self, voice: usize) {
+        service_log!("stop voice={voice}");
         self.effects.stop(voice)
     }
 
@@ -40,11 +43,13 @@ impl<'a, const N: usize> AudioService<'a, N> {
             return false;
         }
         self.stop_music();
+        service_log!("music samples={} repeat={repeat}", pcm.len());
         self.music.play(pcm, 255, repeat).is_some()
     }
 
     /// Останавливает музыку независимо от эффектов.
     pub fn stop_music(&mut self) {
+        service_log!("stop music");
         self.music.stop(0)
     }
 

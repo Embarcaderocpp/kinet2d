@@ -48,17 +48,25 @@ impl<T> ResourceService<T> {
             return Err(LoadError::InvalidId);
         }
         if self.cache.get(id).is_none() {
-            let value = load().map_err(LoadError::Source)?;
+            service_log!("cache miss id={id}");
+            let value = load().map_err(|error| {
+                service_log!("load failed id={id}");
+                LoadError::Source(error)
+            })?;
             self.cache
                 .insert(id, value)
                 .map_err(|_| LoadError::InvalidId)?;
+        } else {
+            service_log!("cache hit id={id}");
         }
         Ok(self.cache.get(id).expect("filled slot"))
     }
 
     /// Удаляет запись и освобождает ресурс. Возвращает false для пустого слота.
     pub fn release(&mut self, id: usize) -> bool {
-        self.cache.remove(id).is_some()
+        let removed = self.cache.remove(id).is_some();
+        service_log!("release id={id} removed={removed}");
+        removed
     }
 }
 

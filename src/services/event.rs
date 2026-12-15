@@ -21,10 +21,12 @@ impl<T> EventService<T> {
 
     /// При неверном адресе или переполнении возвращает событие отправителю.
     pub fn send(&mut self, to: usize, event: T) -> Result<(), T> {
-        match self.queues.get_mut(to) {
+        let result = match self.queues.get_mut(to) {
             Some(q) => q.send(event),
             None => Err(event),
-        }
+        };
+        service_log!("send to={to} accepted={}", result.is_ok());
+        result
     }
 
     /// Читает старейшее событие адресата.
@@ -38,8 +40,10 @@ impl<T> EventService<T> {
         T: Copy,
     {
         if self.queues.is_empty() || self.queues.iter().any(Queue::is_full) {
+            service_log!("broadcast rejected");
             return Err(event);
         }
+        service_log!("broadcast recipients={}", self.queues.len());
         for queue in &mut self.queues {
             queue.send(event)?;
         }

@@ -1,5 +1,16 @@
 //! Опциональные сервисы. Включите Cargo Feature `services` или отдельные `service-*`.
 
+#[allow(unused_macros)]
+macro_rules! service_log {
+    ($($arg:tt)*) => {
+        #[cfg(feature="logging")]
+        {
+            use std::io::Write;
+            let _ = writeln!(std::io::stderr(), "[{}] {}", module_path!(), format_args!($($arg)*));
+        }
+    };
+}
+
 #[cfg(feature = "service-scene")]
 mod scene;
 #[cfg(feature = "service-scene")]
