@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kinet2D · Документация</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header>
+<div class="bar">
+<button class="mobile" id="toggle" aria-label="Меню">☰</button>
+<a class="logo" href="#usage"><span class="mark"><i></i><i></i><i></i></span>Kinet2D</a>
+<nav><a href="#usage">Usage</a><a href="#development">Development</a></nav>
+<button id="search" aria-label="Поиск по документации"><i data-icon="search"></i><span>Поиск по документации</span><kbd>Ctrl K</kbd></button>
+<a class="git" href="https://github.com/Embarcaderocpp/kinet2d/tree/dev" title="GitHub" aria-label="GitHub"><i data-icon="git"></i> <span>GitHub</span></a>
+</div>
+</header>
+<div class="wrap">
+<aside id="menu"></aside>
+<main>
+<div id="crumb"></div>
+<div id="chapters"><!--CHAPTERS--></div>
+<div id="pages"></div>
+</main>
+</div>
+<dialog id="finder"><div class="find"><i data-icon="search"></i><input id="query" type="search" aria-label="Поиск" placeholder="Поиск по документации"><button class="close" aria-label="Закрыть">×</button></div><div id="results"></div></dialog>
+<dialog id="game">
+<div class="gamebar"><strong id="name"></strong><span id="view"></span><button id="restart" title="Начать заново" aria-label="Начать заново">↻</button><button class="close" title="Закрыть" aria-label="Закрыть">×</button></div>
+<canvas id="screen" aria-label="Игровая карта"></canvas>
+<div class="quest"><div><b id="task"></b><div id="speech" aria-live="polite"></div></div><button id="act"></button></div>
+<div class="keys"><div><kbd>WASD</kbd> или стрелки — ходить · <kbd>E</kbd> действие</div>
+<div id="arrows"><button data-dir="3">←</button><button data-dir="0">↑</button><button data-dir="2">↓</button><button data-dir="1">→</button></div></div>
+</dialog>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+/*LEVELS*/
+/*ART*/
+/*PLAY*/
+/*NAV*/
+</script>
+</body></html>

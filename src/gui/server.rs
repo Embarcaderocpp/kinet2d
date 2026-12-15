@@ -15,11 +15,13 @@ pub struct EditorServer {
 impl EditorServer {
     /// Слушает 127.0.0.1. При порте 0 свободный порт выбирает ОС.
     pub fn bind(port: u16, map: &Map) -> io::Result<Self> {
+        Self::from_html(port, super::html(map))
+    }
+
+    /// Отдаёт автономную страницу из памяти через тот же локальный HTTP-сервер.
+    pub fn from_html(port: u16, page: String) -> io::Result<Self> {
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, port))?;
-        Ok(Self {
-            listener,
-            page: super::html(map),
-        })
+        Ok(Self { listener, page })
     }
 
     /// Адрес запущенного сервера.

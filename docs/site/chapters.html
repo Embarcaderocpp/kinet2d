@@ -1,0 +1,738 @@
+<article hidden id="usage" data-book="usage" data-icon="rocket" data-group="Начало работы"><h1>Быстрый старт</h1>
+<p>Kinet2D — модульный 2D-движок на Rust. Подключите библиотеку к своему проекту или попробуйте три игры прямо в браузере.</p>
+<h2>Игровые примеры</h2>
+<div class="cards"></div>
+
+<h2>Подключение библиотеки</h2>
+<p>Понадобятся Rust 1.85 или новее и Cargo. Скачайте проект и создайте рядом с ним приложение.</p>
+<pre class="sh"><code>git clone --branch dev https://github.com/Embarcaderocpp/kinet2d.git
+cargo new my_game
+cd my_game</code></pre>
+<p>Добавьте строку в существующую секцию <code>[dependencies]</code> файла <code>my_game/Cargo.toml</code>. Флаг <code>services</code> включает все девять сервисов.</p>
+<pre class="toml"><code>kinet2d = { path = &quot;../kinet2d&quot;, features = [&quot;services&quot;] }</code></pre>
+<h2>Первый запуск</h2>
+<p>Замените содержимое <code>my_game/src/main.rs</code> следующим кодом.</p>
+<p>В этом примере игрок проходит одну единицу за два тика. Его здоровье хранится вместе с сущностью как <code>u16</code>. Лимит коллайдеров равен нулю, поэтому мир выделяет память только под сущности и их данные.</p>
+<pre class="rust"><code>use core::time::Duration;
+use kinet2d::{Error, FixedClock, Vec2, World};
+
+fn main() -&gt; Result&lt;(), Error&gt; {
+    let mut world = World::with_capacity(256, 0)?;
+    let player = world.spawn(Vec2::ZERO, Vec2::from_raw(128, 0), 100_u16)?;
+    let mut clock = FixedClock::new(Duration::from_millis(10), 4)?;
+
+    let frame = clock.advance(Duration::from_millis(25));
+    for _ in 0..frame.ticks {
+        world.step();
+    }
+
+    let body = world.body(player).unwrap();
+    assert_eq!(body.position.to_units(), (1.0, 0.0));
+    assert_eq!(frame.remainder, Duration::from_millis(5));
+    Ok(())
+}</code></pre>
+<pre class="sh"><code>cargo run --offline</code></pre>
+<p>Если программа завершилась без ошибок, обе проверки пройдены. Измените скорость на 256 субпикселей за тик и ожидаемую позицию на (2.0, 0.0). Для запуска примеров самой библиотеки перейдите из <code>my_game</code> в <code>../kinet2d</code>.</p>
+</article>
+<article hidden id="modules" data-book="usage" data-icon="cube" data-group="Начало работы"><h1>Модули и сборка</h1>
+<table>
+<thead>
+<tr class="header">
+<th>Модуль</th>
+<th>Что получает игра</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>graphics</code></td>
+<td>Камеры, прямое и обратное преобразование координат, команды сцены, растеризация тайлов и вывод в RGB-буфер</td>
+</tr>
+<tr class="even">
+<td><code>physics</code></td>
+<td>AABB, фильтрация по слоям, контакты и коррекция позиции</td>
+</tr>
+<tr class="odd">
+<td><code>audio</code></td>
+<td>Микшер <code>Mixer&lt;N&gt;</code> на N одновременных голосов, громкость и циклическое воспроизведение</td>
+</tr>
+<tr class="even">
+<td><code>events</code></td>
+<td>Две FIFO-очереди <code>Events&lt;I, O&gt;</code> для входных команд и выходных уведомлений</td>
+</tr>
+<tr class="odd">
+<td><code>objects</code></td>
+<td>Мир, идентификаторы сущностей, игровые данные и движение тел</td>
+</tr>
+<tr class="even">
+<td><code>resources</code></td>
+<td>Таблица <code>Resources&lt;T&gt;</code> с числовыми ключами, заменой и выгрузкой ресурсов за O(1)</td>
+</tr>
+<tr class="odd">
+<td><code>math</code></td>
+<td>Координаты <code>Vec2</code> и масштаб <code>SUBPIXELS</code></td>
+</tr>
+<tr class="even">
+<td><code>platform</code></td>
+<td>Интерфейс <code>Platform</code> для монотонных часов и файловой системы. С флагом <code>std</code> доступен адаптер <code>Native</code></td>
+</tr>
+<tr class="odd">
+<td><code>map</code></td>
+<td>Сетка тайлов, редактирование текстур, статические препятствия и формат K2M1</td>
+</tr>
+<tr class="even">
+<td><code>gui</code></td>
+<td>Опциональный генератор автономного браузерного редактора, включается флагом <code>gui</code></td>
+</tr>
+</tbody>
+</table>
+<p>При обычной сборке ядро использует <code>no_std + alloc</code>. Для подключения адаптера ОС укажите <code>features = ["std"]</code> в зависимости Cargo. Флаг <code>gui</code> включает <code>std</code>. Прежние импорты из корня библиотеки продолжают работать.</p>
+<p>Входные устройства и аудиовыход выбирает приложение. Например, преобразуйте нажатие клавиши в команду движения и передайте её через <code>events.input.send</code>. В тике вызовите <code>receive</code>. Если проход закрыт, отправьте координаты клетки через <code>events.output</code>. При полной очереди метод <code>send</code> возвращает исходное событие в <code>Err</code>. Выберите, повторять отправку или отбросить событие.</p>
+<p>Загруженные монофонические сэмплы PCM i16 можно хранить в <code>Resources</code>. Метод <code>Mixer::play</code> берёт срез на срок жизни микшера. Все источники должны иметь частоту выходного буфера. В аудиообработчике вызовите <code>mix</code> и передайте заполненный срез драйверу приложения. При переполнении диапазона сумма ограничивается границами i16. Сквозной пример выводит первые восемь сэмплов в консоль. <a href="https://github.com/Embarcaderocpp/kinet2d/blob/dev/examples/map.rs">Исходный код</a></p>
+<p>Приложение с обычной стандартной библиотекой предоставляет аллокатор автоматически. На встраиваемой платформе с <code>no_std</code> настройте глобальный аллокатор в конечном приложении. Выборочную сборку можно проверить командами из корня репозитория.</p>
+<pre class="sh"><code>cargo check --lib --no-default-features
+cargo check --lib --features service-physics,service-input
+cargo doc --all-features --no-deps --open</code></pre>
+</article>
+<article hidden id="quests" data-book="usage" data-icon="game" data-group="Начало работы"><h1>Игры и задания</h1>
+<div class="cards"></div>
+
+<p>Управляйте героем в оранжевой шапке клавишами WASD или стрелками. Удержание повторяет шаг. Действие выполняется клавишей E или кнопкой под картой на клетке цели или на соседней клетке по горизонтали или вертикали. На сенсорном экране используйте кнопки направления. Значок ↻ начинает игру заново. Esc закрывает её.</p>
+<h2>Лесная аптека</h2>
+<p>Подойдите к Мире у дома и возьмите заказ. Соберите три красных цветка. Один растёт за ручьём, перейти который можно только по мосту. Два других ищите справа от дома и в юго-западном углу леса. Вернитесь к Мире, чтобы отдать сбор.</p>
+<h2>Огни перевала</h2>
+<p>Идите вправо к смотрителю и примите поручение. Сначала найдите лестницу справа. Поднимитесь к первому маяку и зажгите его. Дальше путь лежит влево к следующей лестнице. Зажгите все три огня, спуститесь тем же путём и поговорите со смотрителем. Двигаться по воздуху нельзя.</p>
+<h2>Остров туманов</h2>
+<p>Картограф потерял кристалл. Найдите красный рычаг на восточном острове, опустите мост и перейдите на север. Заберите кристалл и вернитесь к картографу. В изометрии стрелка вверх ведёт вправо и вверх по экрану, стрелка вправо — вправо и вниз. Ориентируйтесь по осям ромба.</p>
+<h2>Две игры в терминале</h2>
+<p>Запустите одну из команд в каталоге проекта. Обе игры используют генерацию уровня через <code>MapService</code> и проверяют препятствия методом <code>overlaps</code>. Окно редактора для игры не требуется.</p>
+<pre class="sh"><code>cargo run --offline --features service-map --example coins
+cargo run --offline --features service-map --example bridge</code></pre>
+<ul>
+<li><strong>Монеты</strong>. Соберите три монеты <code>$</code> в лабиринте и дойдите до выхода <code>X</code> за 16 ходов. Стены отмечены решёткой. Собранная монета исчезает и повторно очков не даёт. <a href="https://github.com/Embarcaderocpp/kinet2d/blob/dev/examples/coins.rs">Код игры</a></li>
+<li><strong>Переправа</strong>. Перейдите две реки за 14 ходов. Вода <code>~</code> закрывает проход, мосты <code>=</code> соединяют берега. Цель — клетка <code>X</code>. <a href="https://github.com/Embarcaderocpp/kinet2d/blob/dev/examples/bridge.rs">Код игры</a></li>
+</ul>
+<p>Игрок обозначен <code>@</code>. Наберите W, A, S или D для движения вверх, влево, вниз или вправо и нажмите Enter. Можно ввести несколько шагов одной строкой. Попытка пройти сквозь препятствие сохраняет запас ходов. Q завершает игру. <a href="https://github.com/Embarcaderocpp/kinet2d/blob/dev/examples/common/mod.rs">Общий игровой цикл</a></p>
+</article>
+<article hidden id="world" data-book="usage" data-icon="layers" data-group="Библиотека"><h1>Мир и объекты</h1>
+<p>Храните данные игры в <code>World&lt;T&gt;</code>. Зарезервируйте место под максимальное число живых объектов и коллайдеров. Сохраните возвращаемый <code>Entity</code>, чтобы найти тело после перестановок в хранилище. После удаления старый ID недействителен.</p>
+<pre class="rust"><code>use kinet2d::{World, Vec2, Error};
+
+fn main() -&gt; Result&lt;(), Error&gt; {
+    let mut world = World::with_capacity(64, 8)?;
+    let id = world.spawn(Vec2::ZERO, Vec2::from_raw(64, 0), 100_u16)?;
+    for body in world.bodies_mut() {
+        *body.data -= 1;
+    }
+    world.step();
+    assert_eq!(world.body(id).unwrap().position.to_units(), (0.25, 0.0));
+    assert_eq!(world.despawn(id), Some(99));
+    assert!(world.body(id).is_none());
+    Ok(())
+}</code></pre>
+<h2>Время и движение</h2>
+<p>Позиция описывает центр тела. <code>Vec2</code> хранит два значения <code>i32</code>. Единица мира состоит из 256 субпикселей. <code>Vec2::from_units(3, -1)</code> задаёт целые единицы, <code>Vec2::from_raw(128, -64)</code> задаёт 0,5 единицы по X и −0,25 по Y. Вызов <code>to_units()</code> возвращает пару <code>f64</code> для внешнего кода.</p>
+<p>Скорость задаётся <strong>за один тик</strong>. При шаге 10 мс скорость <code>Vec2::from_raw(128, 0)</code> соответствует 50 единицам в секунду. Для перевода из единиц в секунду умножьте скорость на длительность тика в секундах и на 256, затем округлите до целого. Минимальное ненулевое смещение за тик равно одному субпикселю. При выходе за диапазон компонента позиции останавливается на границе <code>i32</code>. Скорость сохраняется, поэтому движение внутрь диапазона возможно сразу после смены знака.</p>
+<p>Внешний цикл передаёт длительность кадра в <code>FixedClock::advance</code>. Результат содержит число шагов <code>ticks</code>, время пропущенных целых шагов <code>dropped</code> и остаток <code>remainder</code>. Например, при шаге 10 мс, лимите 3 и пустом аккумуляторе кадр в 95 мс даст 3 шага, 60 мс пропуска и остаток 5 мс. Следующий кадр в 5 мс даст ещё один шаг. Часы ведут расчёт целыми наносекундами.</p>
+<p>Внутри каждого тика удобно придерживаться такого порядка.</p>
+<ol type="1">
+<li>Применить команды игрока и игровые системы через <code>body_mut</code> или <code>bodies_mut</code>.</li>
+<li>Вызвать <code>world.step()</code> для движения всех тел.</li>
+<li>Вызвать <code>world.visit_contacts(...)</code> для поиска пересечений в текущих позициях.</li>
+<li>Применить реакции игры, например убрать монету, исправить позицию или изменить скорость.</li>
+</ol>
+<p>Обработчик получает <code>Contact</code> и ссылки на игровые данные двух участников. Удаления, создание сущностей и коррекции позиции выполняются после обхода. Для одного подбора достаточно локального <code>Option&lt;Entity&gt;</code>. Если игре нужен журнал многих контактов, она задаёт его размер и срок жизни. При нескольких тиках за кадр обрабатывайте контакты на каждом тике.</p>
+<p>После последнего тика приложение может прочитать <code>world.bodies()</code> и передать позиции своему рендереру или сетевому клиенту. Для интерполяции между снимками оно сохраняет предыдущие позиции и использует долю <code>remainder / tick_duration</code>.</p>
+</article>
+<article hidden id="physics" data-book="usage" data-icon="motion" data-group="Библиотека"><h1>Физика и коллизии</h1>
+<p>Сущность может иметь один прямоугольный коллайдер со сторонами вдоль осей (AABB). Его центр совпадает с позицией тела. <code>Collider::new(Vec2::from_units(2, 1))</code> задаёт прямоугольник размером 4 × 2 единицы. Обе компоненты полуразмера должны быть положительными.</p>
+<p>Поиск использует sweep and prune. Сначала ядро выбирает ось с большим разбросом центров, затем сортирует начала проекций в заранее зарезервированном массиве. Для каждого прямоугольника оно просматривает следующие элементы до конца его проекции. Внутри этого диапазона проверяются слои и точное пересечение. Границы и глубина рассчитываются с расширением арифметики до 64 бит. Это сохраняет точность у крайних значений координат.</p>
+<p>У <code>Filter</code> два 32-битных поля. <code>group</code> задаёт принадлежность к слоям, <code>mask</code> задаёт допустимых соседей. Пара проходит, когда одновременно выполнены <code>a.group &amp; b.mask != 0</code> и <code>b.group &amp; a.mask != 0</code>. Например, игрок с <code>group = 1, mask = 2</code> замечает монеты с <code>group = 2, mask = 1</code>. Две такие монеты игнорируют друг друга.</p>
+<p>Контакт возникает при положительном перекрытии по обеим осям. Касание ребром или углом даёт ноль контактов. За проход каждая подходящая пара приходит один раз. В <code>a</code> будет меньший номер слота. <code>normal</code> показывает, куда сместить <code>b</code>, а <code>depth</code> содержит минимальное смещение в субпикселях до касания. При равной глубине выбирается ось X, при совпадении центров на выбранной оси — положительное направление.</p>
+<p>Для контакта со стеной <code>hit.separated_position(player, old_position)</code> вычисляет новую позицию игрока, считая стену неподвижной. Это локальная коррекция для одной пары из текущего снимка. Реакцию по скорости, отскок и взаимодействие нескольких тел задаёт игра. Для датчика или монеты достаточно обработать сам факт пересечения. Метод <code>visit_contacts</code> заново вычисляет контакты при каждом вызове.</p>
+<p>Проверка дискретна. Быстрое тело может за один тик пройти сквозь тонкое препятствие. Для такой механики нужны более мелкий шаг с пересчётом скорости или проверка пересечения вдоль траектории на стороне игры. Геометрия ядра рассчитана на прямоугольники без вращения.</p>
+<h2>Подбор монеты и остановка у стены</h2>
+<p>Выполните <code>cargo run --offline --example collect</code>. Обработчик контактов сохраняет событие подбора и откладывает изменение мира до окончания обхода.</p>
+<pre class="rust"><code>use core::time::Duration;
+use kinet2d::{Collider, Error, Filter, FixedClock, Vec2, World};
+
+#[derive(Clone, Copy, Eq, PartialEq)]
+enum Kind {
+    Player,
+    Coin,
+    Wall,
+}
+
+fn main() -&gt; Result&lt;(), Error&gt; {
+    const PLAYER: u32 = 1;
+    const SCENERY: u32 = 2;
+    let mut world = World::with_capacity(3, 3)?;
+    let mut clock = FixedClock::new(Duration::from_millis(10), 5)?;
+    let player = world.spawn(Vec2::ZERO, Vec2::from_raw(128, 0), Kind::Player)?;
+    let coin = world.spawn(Vec2::from_units(3, 0), Vec2::ZERO, Kind::Coin)?;
+    let wall = world.spawn(Vec2::from_units(8, 0), Vec2::ZERO, Kind::Wall)?;
+
+    let square = Collider::new(Vec2::from_units(1, 1))?;
+    let scenery = square.with_filter(Filter {
+        group: SCENERY,
+        mask: PLAYER,
+    });
+    world.set_collider(
+        player,
+        square.with_filter(Filter {
+            group: PLAYER,
+            mask: SCENERY,
+        }),
+    )?;
+    world.set_collider(coin, scenery)?;
+    world.set_collider(wall, scenery)?;
+
+    // Игра передаёт время кадра. Для примера воспроизводим 200 мс без ожидания.
+    let mut ticks = 0;
+    let mut score = 0;
+    for frame_ms in [7, 13, 39, 41, 20, 20, 20, 40] {
+        let batch = clock.advance(Duration::from_millis(frame_ms));
+        for _ in 0..batch.ticks {
+            world.step();
+            let mut pickup = None;
+            let mut wall_contact = None;
+            world.visit_contacts(|hit, a, b| match (a, b) {
+                (Kind::Player, Kind::Coin) =&gt; pickup = Some(hit.b),
+                (Kind::Coin, Kind::Player) =&gt; pickup = Some(hit.a),
+                (Kind::Player, Kind::Wall) | (Kind::Wall, Kind::Player) =&gt; wall_contact = Some(hit),
+                _ =&gt; {}
+            });
+            if pickup.and_then(|id| world.despawn(id)).is_some() {
+                score += 1;
+            }
+            if let Some(hit) = wall_contact {
+                let body = world.body_mut(player).expect(&quot;живой игрок&quot;);
+                *body.position = hit
+                    .separated_position(player, *body.position)
+                    .expect(&quot;контакт игрока&quot;);
+                body.velocity.x = 0;
+            }
+            ticks += 1;
+        }
+    }
+
+    let position = world.body(player).expect(&quot;живой игрок&quot;).position;
+    assert_eq!((ticks, score, position), (20, 1, Vec2::from_units(6, 0)));
+    println!(
+        &quot;Тиков {ticks}, счёт {score}, позиция игрока {:?}&quot;,
+        position.to_units()
+    );
+    Ok(())
+}
+</code></pre>
+</article>
+<article hidden id="maps" data-book="usage" data-icon="map" data-group="Библиотека"><h1>Карты и камеры</h1>
+<table>
+<thead>
+<tr class="header">
+<th>Выбор</th>
+<th>Значение</th>
+<th>Центр клетки на экране относительно (0, 0)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Сверху</td>
+<td><code>Camera::Top</code></td>
+<td>(16x, 16y), вид поверхности</td>
+</tr>
+<tr class="even">
+<td>Сбоку</td>
+<td><code>Camera::Side</code></td>
+<td>(16x, −16y), вертикальный срез с профилем грунта</td>
+</tr>
+<tr class="odd">
+<td>Под углом</td>
+<td><code>Camera::Angled</code></td>
+<td>(16(x − y), 8(x + y)), ромб 32 × 16 с видимым торцом</td>
+</tr>
+</tbody>
+</table>
+<p>Камера интерпретирует одну плоскую сетку. В боковом режиме строки задают высоту платформ. В изометрии высота торца декоративная. При смене ракурса поменяйте <code>map.camera</code> и вызовите <code>map.camera.render</code> для нового кадра. Предварительно очистите фон. Для стороннего рендерера <code>scene</code> выдаёт команды по порядку рисования, <code>rasterize</code> выдаёт пиксели одного материала, а <code>pick</code> переводит точку изображения в координаты клетки после вычитания сдвига и отмены масштаба.</p>
+<p>Для статических препятствий вызовите <code>map.overlaps(position, collider)</code> после перемещения тела. Итератор проверяет только клетки в прямоугольнике тела. Касание границы разрешено. Проверка использует геометрию AABB и флаг <code>solid</code>. Фильтры динамических тел применяются при отдельном вызове <code>world.visit_contacts</code>. За пределами карты препятствий нет. Реакцию на пересечение задаёт игра.</p>
+<h2>Создание и сохранение уровня</h2>
+<p>Каждая клетка занимает одну единицу мира. Координаты клетки (x, y) задают её начало. Центр в субпикселях равен <code>(256*x + 128, 256*y + 128)</code>. Можно создать сплошную невидимую стену с <code>texture: 0, solid: true</code> или разрешить ходить по текстуре воды.</p>
+<pre class="rust"><code>use kinet2d::{graphics::Camera, map::{Map, Tile}, Collider, Vec2};
+
+fn main() -&gt; Result&lt;(), Box&lt;dyn std::error::Error&gt;&gt; {
+    let mut map = Map::new(8, 6, Camera::Top)?;
+    for x in 0..8 {
+        map.set(x, 2, Tile { texture: 3, solid: true })?;
+    }
+    map.set(3, 2, Tile { texture: 7, solid: false })?;
+    map.set_texture(9, [[210, 145, 74]; 256])?;
+    map.set(4, 4, Tile { texture: 9, solid: false })?;
+
+    let shape = Collider::new(Vec2::from_raw(80, 80))?;
+    let bridge = Vec2::from_raw(3 * 256 + 128, 2 * 256 + 128);
+    assert!(map.overlaps(bridge, shape).next().is_none());
+
+    map.camera = Camera::Angled;
+    let mut rgb = vec![[20, 24, 32]; 320 * 180];
+    map.camera.render(&amp;map, (150, 40), 320, &amp;mut rgb);
+
+    let mut text = String::new();
+    map.encode(&amp;mut text);
+    std::fs::write(&quot;river.k2m&quot;, text)?;
+    let loaded: Map = std::fs::read_to_string(&quot;river.k2m&quot;)?.parse()?;
+    assert_eq!(map, loaded);
+    Ok(())
+}</code></pre>
+<p>Команда <code>cargo run --offline --features std --example map</code> создаёт <code>meadow.k2m</code> и кадр <code>scene.ppm</code> размером 640 × 360 в текущем каталоге. При передаче пути после <code>--</code> пример читает указанную карту. В начале тика персонаж перемещается на одну клетку вправо и при контакте возвращается на исходную позицию. Точка старта в примере фиксирована.</p>
+</article>
+<article hidden id="editor" data-book="usage" data-icon="pen" data-group="Библиотека"><h1>Редактор карт</h1>
+<p>Запустите сервер из каталога проекта и откройте в браузере адрес <code>http://localhost:7878/</code> на том же компьютере.</p>
+<pre class="sh"><code>cargo run --offline --features gui --example editor -- --serve</code></pre>
+<p>По умолчанию откроется остров. Для старта со своим файлом и другим портом используйте <code>cargo run --offline --features gui --example editor -- --serve --port 9000 meadow.k2m</code>. При <code>--port 0</code> ОС назначит свободный порт, адрес появится в терминале. Остановить сервер можно сочетанием Ctrl+C.</p>
+<p>Сервер слушает только <code>127.0.0.1</code> и отдаёт подготовленный HTML по путям <code>/</code> и <code>/index.html</code>. «Сохранить» скачивает файл через браузер. Перезагрузка страницы открывает начальный снимок. Для встраивания в собственную программу используйте <code>gui::EditorServer::bind(port, &amp;map)</code> и блокирующий метод <code>run()</code>.</p>
+<p>Сгенерируйте редактор командой <code>cargo run --offline --features gui --example editor</code>. Откройте <code>kinet2d-editor.html</code> в современном браузере. Внутри уже есть демонстрационный остров. Для старта со своей картой передайте путь, например <code>cargo run --offline --features gui --example editor -- meadow.k2m</code>. Этот вызов перезаписывает HTML. Все данные и скрипты находятся внутри файла.</p>
+<ol type="1">
+<li>Нажмите «Новая карта» и введите размеры от 1 до 512 клеток по каждой оси. «Открыть» загружает файл K2M.</li>
+<li>Выберите текстуру. Плюс рядом с палитрой импортирует PNG, JPEG или WebP. Изображение масштабируется до 16 × 16 RGB, прозрачность сводится с тёмным фоном.</li>
+<li>Переключатель «Непроходимая» задаёт коллизию для следующих мазков и заливки. Кисть (B) рисует при перетаскивании, заливка (G) заменяет связанную область клеток с одинаковыми текстурой и проходимостью. Ластик (E) убирает оба слоя.</li>
+<li>Инструмент коллизий (C) меняет только проходимость. Левая кнопка ставит препятствие, правая снимает. «Коллизии» показывает непроходимые клетки красным. Независимая кнопка «Сетка» включает границы.</li>
+<li>Переключайте ракурс над сценой. Масштаб меняется колесом или кнопками, H включает перемещение, F вписывает карту. Ctrl+Z и Ctrl+Shift+Z отменяют и повторяют правки. История хранит до 40 снимков в памяти вкладки.</li>
+<li>Нажмите «Сохранить» или Ctrl+S. Браузер скачает <code>map.k2m</code> с текущей камерой, клетками и своими текстурами. При закрытии вкладки несохранённые правки теряются. Для проверки запустите <code>cargo run --offline --features std --example map -- map.k2m</code> из каталога, где доступен файл, или укажите полный путь.</li>
+</ol>
+</article>
+<article hidden id="services" data-book="usage" data-icon="box" data-group="Библиотека"><h1>Девять сервисов</h1>
+<p>Сервисы подключаются через Cargo Features. Для всего слоя задайте <code>kinet2d = { path = "../kinet2d", features = ["services"] }</code> в разделе <code>[dependencies]</code>. Для выборочной сборки перечислите отдельные флаги, например <code>features = ["service-input", "service-time"]</code>. Все сервисы доступны в <code>kinet2d::services</code> и поддерживают <code>no_std + alloc</code>. Флаг <code>gui</code> подключается отдельно и требует стандартную библиотеку.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Сервис</th>
+<th>Флаг Cargo</th>
+<th>Состояние и операции</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>SceneService&lt;T&gt;</code></td>
+<td><code>service-scene</code></td>
+<td>Хранит сцены по числовым индексам, создаёт, загружает K2M1, переключает и выгружает уровни</td>
+</tr>
+<tr class="even">
+<td><code>MapService</code></td>
+<td><code>service-map</code></td>
+<td>Генерирует сетку из функции, хранит упорядоченные слои и проверяет препятствия</td>
+</tr>
+<tr class="odd">
+<td><code>RenderService</code></td>
+<td><code>service-render</code></td>
+<td>Выбирает проекцию, отсекает объекты за границами кадра, сортирует и рисует спрайты</td>
+</tr>
+<tr class="even">
+<td><code>PhysicsService</code></td>
+<td><code>service-physics</code></td>
+<td>Обновляет позиции в мире, ограничивает движение по карте, передаёт контакты</td>
+</tr>
+<tr class="odd">
+<td><code>AudioService&lt;N&gt;</code></td>
+<td><code>service-audio</code></td>
+<td>Смешивает N эффектов и отдельную дорожку музыки с регулировкой громкости</td>
+</tr>
+<tr class="even">
+<td><code>ResourceService&lt;T&gt;</code></td>
+<td><code>service-resource</code></td>
+<td>Загружает и освобождает ресурсы, возвращает ранее загруженное значение по ID</td>
+</tr>
+<tr class="odd">
+<td><code>InputService&lt;P&gt;</code></td>
+<td><code>service-input</code></td>
+<td>Хранит состояние клавиатуры, мыши и P геймпадов</td>
+</tr>
+<tr class="even">
+<td><code>EventService&lt;T&gt;</code></td>
+<td><code>service-event</code></td>
+<td>Передаёт сообщения по адресу или всем получателям через кольцевые очереди</td>
+</tr>
+<tr class="odd">
+<td><code>TimeService</code></td>
+<td><code>service-time</code></td>
+<td>Ведёт игровое время, учитывает паузу, фиксированный шаг и таймеры</td>
+</tr>
+</tbody>
+</table>
+<p>Флаги сцен, рендеринга и физики автоматически включают <code>service-map</code>. Игра напрямую владеет нужными структурами. Аргументы передаются по ссылке, обработчики и адаптеры выбираются при компиляции. Порядок вызовов задаёт игровой цикл.</p>
+<h3>Сцены, слои и объекты</h3>
+<p><code>SceneService::new(4)</code> резервирует четыре слота с индексами 0–3. Метод <code>create</code> принимает готовую <code>Scene { world, maps }</code>, а <code>load(id, text, entities, colliders, extra_layers)</code> разбирает текст K2M1 и создаёт пустой мир. Первая сцена активируется автоматически. При переключении через <code>switch</code> предыдущая сохраняет свой мир. <code>unload</code> возвращает сцену владельцу. Если активная сцена выгружена, следующую нужно выбрать явно. Храните ID сущности вместе с принадлежностью к конкретному миру.</p>
+<p>Вызов <code>MapService::generate</code> заполняет фон функцией от (x, y). Чтобы добавить слой, передайте <code>Layer::from(map)</code> в <code>push</code>. Число дополнительных слоёв задаётся при создании. Срез <code>layers_mut()</code> даёт доступ к флагам <code>visible</code> и <code>collidable</code>, данным карты и перестановке через <code>swap</code>. Индексы соответствуют текущему порядку. Слои совмещены в начале координат. Вы можете сделать стену невидимой или положить поверх земли декоративный слой без препятствий. Файл K2M1 хранит одну карту. Состав слоёв и игровые объекты задаются в коде сцены.</p>
+<h3>Порядок одного кадра</h3>
+<ol type="1">
+<li>Вызовите <code>input.begin_frame()</code>, затем передайте события платформы через <code>apply</code>. Коды клавиш занимают диапазон 0–255, кнопки мыши 0–7. У каждого геймпада 32 кнопки и 8 осей. События <code>FocusLost</code> и <code>Disconnect</code> сбрасывают удержание. Признаки <code>pressed</code> и <code>released</code> могут одновременно быть истинными при коротком нажатии.</li>
+<li>Передайте длительность кадра в <code>time.advance</code>. Таймеры задаются в тиках через <code>schedule(id, ticks, repeat)</code>. Обработчик получает номер тика внутри кадра с единицы и ID таймера. Если момент срабатывания влияет на логику шага, сохраните оба значения до соответствующего тика. В режиме <code>set_paused(true)</code> продолжайте передавать дельты. Пауза и целые пропущенные шаги исключаются из игрового времени.</li>
+<li>Для каждого тика обновите намерения персонажа и один раз вызовите <code>physics.step(&amp;mut scene.world, &amp;scene.maps, handler)</code>. Этот вызов уже выполняет движение. Тело стартует вне препятствий. Проверка по X, затем по Y охватывает путь передней грани до ближайшей стены. При столкновении обнуляется скорость вдоль заблокированной оси, сохраняется скольжение. Пересечения подвижных тел проверяются в конце шага. Реакцию на <code>Collision::Bodies</code> задаёт игра.</li>
+<li>Передайте реакции другим подсистемам через <code>EventService::send</code> и <code>receive</code>. Выберите ёмкость каждого адресата при создании. Полная очередь возвращает сообщение отправителю. <code>broadcast</code> для копируемых сообщений проверяет свободное место во всех очередях до рассылки.</li>
+<li>Звуки можно взять из <code>ResourceService</code>. Загрузчик <code>load_with</code> вызывается при пустом слоте, ошибка допускает повтор. Для файлов доступен <code>ResourceService&lt;Vec&lt;u8&gt;&gt;::load</code> через <code>Platform</code>. Ключ определяет содержимое до вызова <code>release</code>. Микшер заимствует PCM, поэтому завершите использование этих ссылок до изменения кэша. <code>play_music</code> заменяет музыкальную дорожку. Значения <code>music_volume</code>, <code>effects_volume</code> и <code>volume</code> лежат в диапазоне 0–255. Передайте результат <code>mix</code> звуковому устройству приложения.</li>
+<li>Очистите буфер и вызовите <code>render.render</code>. Поле <code>camera</code> задаёт ракурс или использует камеру слоя 0 при <code>None</code>. <code>origin</code> задаёт экранный центр клетки (0, 0). Сначала рисуются видимые слои, затем спрайты из палитры слоя 0 по возрастанию <code>order</code>, экранной Y и ID. Обработчик выбирает <code>Some(Sprite)</code> или <code>None</code> для каждой сущности. При переполнении резерва спрайтов метод возвращает <code>Error::EntityLimit</code> до изменения RGB-буфера.</li>
+</ol>
+<p>Сквозной пример запускается командой <code>cargo run --offline --features services --example services</code>. За три тика игрок достигает стены при X = 2,75. Контакт отправляет сообщение микшеру. В кадре остаётся один спрайт. <a href="https://github.com/Embarcaderocpp/kinet2d/blob/dev/examples/services.rs">Исходный код примера</a></p>
+<h3>Проверка памяти</h3>
+<p><code>cargo bench --offline --features services --bench scenes</code> измеряет обращения к глобальному аллокатору. Проверка сервисов выполняет 32 кадра с двумя загруженными сценами, периодическим таймером, сменой сцен, управлением, столкновением, звуком и рендерингом. Буферы, слоты, очереди и ресурсы подготовлены до начала измерения. В проверенном цикле зарегистрировано ноль новых выделений. Приложение отвечает за затраты собственных обработчиков.</p>
+</article>
+<article hidden id="frame" data-book="usage" data-icon="code" data-group="Библиотека"><h1>Игровой цикл</h1>
+<p>Запустите <code>cargo run --offline --features services --example services</code>. В этом примере команда с клавиатуры превращается в движение, контакт со стеной порождает событие, а звуковой сервис заполняет буфер. Отрисовка использует позиции из того же мира.</p>
+<pre class="rust"><code>//! Один игровой кадр с тремя тиками, препятствием и звуковым откликом.
+use kinet2d::{
+    graphics::Camera,
+    map::Tile,
+    services::{
+        AudioService, Button, EventService, Input, InputService, MapService, PhysicsService,
+        RenderService, ResourceService, Scene, SceneService, Sprite, TimeService,
+    },
+    Collider, Vec2, World,
+};
+use std::time::Duration;
+
+fn main() -&gt; Result&lt;(), Box&lt;dyn std::error::Error&gt;&gt; {
+    const SOUND: usize = 0;
+    const HIT: usize = 0;
+    let maps = MapService::generate(8, 4, Camera::Top, 0, |x, _| Tile {
+        texture: if x == 3 { 6 } else { 1 },
+        solid: x == 3,
+    })?;
+    let mut world = World::with_capacity(8, 8)?;
+    let player = world.spawn(
+        Vec2::from_raw(128, 384),
+        Vec2::ZERO,
+        Sprite {
+            texture: 8,
+            order: 1,
+            visible: true,
+        },
+    )?;
+    world.set_collider(player, Collider::new(Vec2::from_raw(64, 64))?)?;
+    let mut scenes = SceneService::new(1)?;
+    scenes.create(0, Scene { world, maps })?;
+
+    let mut resources = ResourceService::new(1)?;
+    resources.load_with(HIT, || Ok::&lt;_, std::io::Error&gt;([3000i16, 0, -3000, 0]))?;
+    let mut audio = AudioService::&lt;4&gt;::default();
+    let mut events = EventService::new(&amp;[8])?;
+    let mut input = InputService::&lt;1&gt;::default();
+    let mut time = TimeService::new(Duration::from_millis(10), 4, 1)?;
+    let physics = PhysicsService::default();
+    let mut render = RenderService::new(8)?;
+    render.origin = (8, 8);
+    let mut frame = vec![[0; 3]; 128 * 64];
+    let mut samples = [0; 8];
+
+    // Хост передаёт состояние клавиши и длительность кадра.
+    input.begin_frame();
+    let right = Button::Key(b&#39;D&#39;);
+    input.apply(Input::Button(right, true));
+    let scene = scenes.active_mut().unwrap();
+    let batch = time.advance(Duration::from_millis(30), |_, _| {});
+    for _ in 0..batch.ticks {
+        if input.button(right).unwrap().down {
+            scene.world.body_mut(player).unwrap().velocity.x = 256;
+        }
+        physics.step(&amp;mut scene.world, &amp;scene.maps, |_| {
+            events.send(SOUND, HIT).unwrap();
+        });
+    }
+    while let Some(id) = events.receive(SOUND) {
+        audio.play(resources.get(id).unwrap(), 255);
+    }
+    audio.mix(&amp;mut samples);
+    let visible = render.render(&amp;scene.maps, &amp;scene.world, 128, &amp;mut frame, |body| {
+        Some(*body.data)
+    })?;
+    let x = scene.world.body(player).unwrap().position.to_units().0;
+    assert_eq!((x, visible, samples[0]), (2.75, 1, 3000));
+    println!(
+        &quot;Тиков {}, X = {x}, спрайтов {visible}, PCM {samples:?}&quot;,
+        batch.ticks
+    );
+    Ok(())
+}
+</code></pre>
+</article>
+<article hidden id="io" data-book="usage" data-icon="sound" data-group="Библиотека"><h1>Ввод, звук и ресурсы</h1>
+<p>Вызывайте <code>begin_frame</code> один раз перед обработкой событий кадра. Применяйте удержание кнопки к каждому догоняющему тику. Однократные команды вроде прыжка сохраняйте в очереди до ближайшего шага, даже если на этом кадре часы вернули ноль тиков.</p>
+<p>Следующий пример требует <code>features = ["services"]</code>. Он связывает кнопку геймпада со звуковым эффектом. Микшер принимает моно PCM i16, а приложение передаёт готовый буфер устройству воспроизведения.</p>
+<pre class="rust"><code>use kinet2d::services::{AudioService, Button, EventService, Input, InputService, ResourceService};
+
+fn main() -&gt; Result&lt;(), Box&lt;dyn std::error::Error&gt;&gt; {
+    let mut clips = ResourceService::new(4)?;
+    clips.load_with(0, || Ok::&lt;_, std::io::Error&gt;([500_i16, 0, -500]))?;
+    let mut audio = AudioService::&lt;4&gt;::default();
+    let mut input = InputService::&lt;1&gt;::default();
+    let mut events = EventService::new(&amp;[8])?;
+    input.begin_frame();
+    let button = Button::Pad(0, 1);
+    input.apply(Input::Button(button, true));
+    if input.button(button).unwrap().pressed {
+        events.send(0, 0_usize).unwrap();
+    }
+    if let Some(id) = events.receive(0) {
+        audio.play(clips.get(id).unwrap(), 255);
+    }
+    let mut pcm = [0; 4];
+    audio.mix(&amp;mut pcm);
+    assert_eq!(pcm, [500, 0, -500, 0]);
+    Ok(())
+}</code></pre>
+<p>Для файла включите также <code>std</code>. Создайте <code>platform::Native::default()</code>, передайте его методу <code>ResourceService::&lt;Vec&lt;u8&gt;&gt;::load</code> и декодируйте полученные байты в формат приложения. Повторный запрос с тем же ID возвращает содержимое кэша. Вызовите <code>release</code>, когда потребители закончат работу с заимствованным содержимым.</p>
+</article>
+<article hidden id="api" data-book="usage" data-icon="book" data-group="Справочник"><h1>Карта API</h1>
+<table>
+<thead>
+<tr class="header">
+<th>Задача</th>
+<th>Точка входа</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Резерв и расход памяти</td>
+<td><code>World::with_capacity</code>, <code>reserved_bytes</code>, <code>len</code>, <code>collider_count</code></td>
+</tr>
+<tr class="even">
+<td>Жизненный цикл сущности</td>
+<td><code>spawn</code>, <code>despawn</code>, <code>Entity::slot</code>, <code>Entity::generation</code></td>
+</tr>
+<tr class="odd">
+<td>Игровые системы</td>
+<td><code>body</code>, <code>body_mut</code>, <code>bodies</code>, <code>bodies_mut</code></td>
+</tr>
+<tr class="even">
+<td>Время и движение</td>
+<td><code>FixedClock::new</code>, <code>advance</code>, <code>World::step</code></td>
+</tr>
+<tr class="odd">
+<td>Геометрия и реакция</td>
+<td><code>Collider::new</code>, <code>with_filter</code>, <code>set_collider</code>, <code>collider</code>, <code>remove_collider</code>, <code>visit_contacts</code>, <code>Contact::separated_position</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>cargo doc --offline --all-features --no-deps --open</code> собирает локальный справочник с сигнатурами и описаниями. Тесты сверяют результат поиска с независимым полным перебором на протяжении 80 изменений сцены. Также проверяются крайние координаты, учёт времени, маски, перераспределение плотных строк и устаревшие идентификаторы.</p>
+<h2>Диагностика</h2>
+<p>Флаг <code>logging</code> подключает <code>std</code> и выводит диагностику включённых сервисов в стандартный поток ошибок. По умолчанию вызовы логирования исключены из сборки. Чтобы увидеть все девять сервисов и сохранить журнал отдельно от вывода примера, выполните команду.</p>
+<pre class="sh"><code>cargo run --quiet --offline --features services,logging --example services 2&gt;kinet2d.log</code></pre>
+<p>Префикс записи содержит путь модуля, например <code>[kinet2d::services::physics]</code>. Сцены сообщают о создании, переключении и выгрузке, карта — о размере и слоях, рендерер — о камере и числе спрайтов, физика — о препятствиях и контактах. Аудиосервис сообщает о голосах и музыке, кэш — о попаданиях, загрузке и освобождении. В журнал также попадают входные события, результаты отправки сообщений, тики, паузы и срабатывания таймеров. Запись синхронная. Для измерения производительности используйте сборку без <code>logging</code>.</p>
+</article>
+<article hidden id="development" data-book="development" data-icon="layers" data-group="Устройство движка"><h1>Архитектура</h1>
+<p>Kinet2D хранит состояние в структурах Rust. Игровое приложение задаёт порядок обновления и время жизни объектов. Рассмотрим один кадр от команды до вывода.</p>
+<pre class="text"><code>Platform → InputService → TimeService
+                           ↓
+SceneService → Scene { World&lt;T&gt;, MapService }
+                       ↓              ↓
+                 PhysicsService → EventService → AudioService
+                       ↓                            ↑
+                 RenderService               ResourceService
+                       ↓
+                  RGB-буфер</code></pre>
+<h2>Границы ответственности</h2>
+<p>Ядро в <code>src/lib.rs</code> экспортирует модули и сокращённые пути к основным типам. Открытые импорты из корня используются старыми примерами. Модули зависят от типов ядра, а сервисы в <code>src/services</code> связывают их через обобщённые функции и ссылки. Флаги <code>service-scene</code>, <code>service-physics</code> и <code>service-render</code> зависят от <code>service-map</code>. Общий флаг <code>services</code> собирает девять сервисов.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Код</th>
+<th>Кто владеет данными</th>
+<th>Когда изменяются</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>src/objects.rs</code></td>
+<td>Мир хранит позиции, скорости, данные и коллайдеры</td>
+<td>Игровые системы и физический шаг</td>
+</tr>
+<tr class="even">
+<td><code>src/services/scene.rs</code></td>
+<td>Реестр хранит независимые миры и карты</td>
+<td>Загрузка, переключение и выгрузка уровня</td>
+</tr>
+<tr class="odd">
+<td><code>src/services/render.rs</code></td>
+<td>Рендерер владеет буфером команд, приложение владеет RGB</td>
+<td>Сбор и сортировка в конце кадра</td>
+</tr>
+<tr class="even">
+<td><code>src/services/audio.rs</code></td>
+<td>Микшер заимствует сэмплы у приложения</td>
+<td>Заполнение очередного звукового блока</td>
+</tr>
+<tr class="odd">
+<td><code>src/events.rs</code></td>
+<td>Каждая очередь владеет принятыми сообщениями</td>
+<td>Отправка и чтение по FIFO</td>
+</tr>
+</tbody>
+</table>
+<h2>Инварианты кадра</h2>
+<p>При изменении движка сохраняйте разделение между обновлением и чтением. Физика получает эксклюзивный доступ к миру, а рендерер читает уже согласованные позиции. Для сообщения об удалении сохраните ID в очереди. После обхода контактов проверьте его поколение через <code>body</code> и только затем меняйте мир. Для систем, работающих между уровнями, передавайте вместе с идентификатором ссылку на соответствующую сцену или её ключ.</p>
+</article>
+<article hidden id="storage" data-book="development" data-icon="cube" data-group="Устройство движка"><h1>Хранение данных</h1>
+<p><code>World&lt;T&gt;</code> держит позиции, скорости и данные <code>T</code> в отдельных плотных массивах одинаковой длины. Цикл движения последовательно читает скорости и обновляет позиции. Размер <code>T</code> и количество коллайдеров не увеличивают объём данных, читаемых этим циклом. В <code>T</code> удобно положить перечисление видов объектов, короткое игровое состояние или индекс ресурса. Один экземпляр <code>T</code> приходится на каждую живую сущность, а резерв рассчитывается на весь заданный лимит.</p>
+<p><code>Entity</code> состоит из номера слота и поколения. В слоте хранится текущий плотный индекс. Удаление заполняет освободившуюся строку последним телом (<code>swap_remove</code>) и обновляет обратную ссылку. Поэтому можно удалять и добавлять объекты за O(1), а сохранённые ID остальных сущностей остаются действительными. Порядок обхода <code>bodies()</code> может измениться. ID относится к выдавшему его миру. Для сохранения игры или переноса объекта между мирами задайте собственный постоянный ключ в <code>T</code>.</p>
+<p>Освободившиеся слоты образуют список внутри существующей таблицы. При повторном использовании слота новый объект получает другое поколение. Обращение по старому ID вернёт <code>None</code> или <code>Error::UnknownEntity</code> в зависимости от метода. По исчерпании 32-битного поколения слот выводится из обращения, поэтому счётчик поколения не заворачивается.</p>
+<h2>Бюджет памяти</h2>
+<p><code>World::with_capacity(E, C)</code> один раз резервирует место для <code>E</code> сущностей и <code>C</code> коллайдеров, включая рабочий массив для сортировки. Допустимы значения от нуля при <code>C ≤ E ≤ u32::MAX</code>. Лимит достигнут — <code>spawn</code> вернёт <code>Error::EntityLimit</code>, а добавление коллайдера — <code>Error::ColliderLimit</code>. Замена уже установленного коллайдера возможна при полном резерве. Ошибка резервирования возвращается из конструктора как <code>Error::Allocation</code>.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Массив</th>
+<th style="text-align: right;">Байт на элемент на x86-64</th>
+<th style="text-align: right;">Ёмкость</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Позиция и скорость, два массива <code>Vec2</code></td>
+<td style="text-align: right;">8 + 8</td>
+<td style="text-align: right;">E</td>
+</tr>
+<tr class="even">
+<td>Обратная ссылка из плотной строки в слот</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">E</td>
+</tr>
+<tr class="odd">
+<td>Слот с поколением и двумя индексами</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">E</td>
+</tr>
+<tr class="even">
+<td>Данные игры</td>
+<td style="text-align: right;"><code>size_of::&lt;T&gt;()</code></td>
+<td style="text-align: right;">E</td>
+</tr>
+<tr class="odd">
+<td>Прикреплённый коллайдер с индексом тела</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">C</td>
+</tr>
+<tr class="even">
+<td>Начало проекции и индекс для сортировки, с выравниванием</td>
+<td style="text-align: right;">16</td>
+<td style="text-align: right;">C</td>
+</tr>
+</tbody>
+</table>
+<p>На измеренной платформе резерв массивов равен <strong>E × (32 + размер T) + 36 × C</strong> байт. Например, для 10 000 сущностей с <code>T = ()</code> и 2 000 коллайдеров это 392 000 байт. Вызов <code>world.reserved_bytes()</code> использует фактические ёмкости и размеры типов для текущей сборки. Значение исключает заголовки аллокатора, значение <code>World</code> на стеке и память внутри пользовательских <code>String</code>, <code>Vec</code> и других контейнеров.</p>
+<p>Ядро выполняет создание и удаление сущностей, прикрепление коллайдеров, движение и поиск контактов в пределах зарезервированной памяти. Удаление освобождает место для повторного использования. Зарезервированные буферы возвращаются аллокатору при уничтожении мира. Код игровых систем, обработчик контактов и пользовательский тип <code>T</code> управляют собственными выделениями.</p>
+<h2>Стоимость операций</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Операция</th>
+<th style="text-align: right;">Время</th>
+<th>Примечание</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>spawn</code>, <code>despawn</code>, <code>body</code>, <code>body_mut</code></td>
+<td style="text-align: right;">O(1)</td>
+<td>Перемещение и уничтожение пользовательского <code>T</code> зависят от типа</td>
+</tr>
+<tr class="even">
+<td>Установка, замена, снятие коллайдера</td>
+<td style="text-align: right;">O(1)</td>
+<td>Одна запись в плотном массиве</td>
+</tr>
+<tr class="odd">
+<td><code>step</code></td>
+<td style="text-align: right;">O(N)</td>
+<td>N живых сущностей</td>
+</tr>
+<tr class="even">
+<td><code>visit_contacts</code></td>
+<td style="text-align: right;">O(M log M + K)</td>
+<td>M активных коллайдеров, K пар с перекрытием проекций</td>
+</tr>
+</tbody>
+</table>
+<p>Список пар передаётся потоком, поэтому память ядра для поиска пропорциональна резерву коллайдеров. При общем скоплении K достигает M × (M − 1) / 2. <code>ContactStats::candidates</code> и <code>contacts</code> позволяют увидеть это на своей сцене. Первый счётчик учитывает пары до фильтрации, второй — фактические вызовы обработчика.</p>
+</article>
+<article hidden id="simulation" data-book="development" data-icon="motion" data-group="Устройство движка"><h1>Шаг симуляции</h1>
+<p><code>src/clock.rs</code> переводит длительности в целые наносекунды и ведёт промежуточную арифметику в u128. Деление определяет число шагов, остаток переходит в следующий кадр. <code>TimeService</code> обновляет таймеры только по числу выполненных тиков. Если изменяете лимит догоняющих шагов, проверьте паузу с ненулевой фазой, длинный кадр и несколько таймеров с общим сроком.</p>
+<h2>Динамические пары</h2>
+<p>Сущность может иметь один прямоугольный коллайдер со сторонами вдоль осей (AABB). Его центр совпадает с позицией тела. <code>Collider::new(Vec2::from_units(2, 1))</code> задаёт прямоугольник размером 4 × 2 единицы. Обе компоненты полуразмера должны быть положительными.</p>
+<p>Поиск использует sweep and prune. Сначала ядро выбирает ось с большим разбросом центров, затем сортирует начала проекций в заранее зарезервированном массиве. Для каждого прямоугольника оно просматривает следующие элементы до конца его проекции. Внутри этого диапазона проверяются слои и точное пересечение. Границы и глубина рассчитываются с расширением арифметики до 64 бит. Это сохраняет точность у крайних значений координат.</p>
+<p>У <code>Filter</code> два 32-битных поля. <code>group</code> задаёт принадлежность к слоям, <code>mask</code> задаёт допустимых соседей. Пара проходит, когда одновременно выполнены <code>a.group &amp; b.mask != 0</code> и <code>b.group &amp; a.mask != 0</code>. Например, игрок с <code>group = 1, mask = 2</code> замечает монеты с <code>group = 2, mask = 1</code>. Две такие монеты игнорируют друг друга.</p>
+<p>Контакт возникает при положительном перекрытии по обеим осям. Касание ребром или углом даёт ноль контактов. За проход каждая подходящая пара приходит один раз. В <code>a</code> будет меньший номер слота. <code>normal</code> показывает, куда сместить <code>b</code>, а <code>depth</code> содержит минимальное смещение в субпикселях до касания. При равной глубине выбирается ось X, при совпадении центров на выбранной оси — положительное направление.</p>
+<p>Для контакта со стеной <code>hit.separated_position(player, old_position)</code> вычисляет новую позицию игрока, считая стену неподвижной. Это локальная коррекция для одной пары из текущего снимка. Реакцию по скорости, отскок и взаимодействие нескольких тел задаёт игра. Для датчика или монеты достаточно обработать сам факт пересечения. Метод <code>visit_contacts</code> заново вычисляет контакты при каждом вызове.</p>
+<p>Проверка дискретна. Быстрое тело может за один тик пройти сквозь тонкое препятствие. Для такой механики нужны более мелкий шаг с пересчётом скорости или проверка пересечения вдоль траектории на стороне игры. Геометрия ядра рассчитана на прямоугольники без вращения.</p>
+<h2>Неподвижные препятствия</h2>
+<p><code>src/services/physics.rs</code> обновляет скорость, затем по очереди проверяет оси X и Y. Метод <code>sweep</code> строит полосу, которую пересекает передняя грань тела. <code>Map::solid_rect</code> ограничивает диапазон индексами карты. Из всех участвующих слоёв выбирается ближайшая грань. После остановки скорость по этой оси обнуляется. Тело, созданное внутри стены, требует отдельного исправления начальной позиции.</p>
+<p>Отдельно проверяйте движение в обе стороны, скольжение вдоль стены и отсутствие контакта при точном касании. Для сравнения с эталонным полным перебором используйте <code>tests/simulation.rs</code>. Тесты интеграции с картой находятся в <code>tests/services.rs</code>.</p>
+</article>
+<article hidden id="projection" data-book="development" data-icon="map" data-group="Устройство движка"><h1>Проекции и формат карт</h1>
+<p><code>src/graphics.rs</code> определяет базис каждой камеры в <code>project</code>. Обратное преобразование в <code>pick</code> учитывает половину клетки. При изменении проекции обновите оба направления и проверьте, что центр каждой клетки возвращается в исходную пару индексов. Преобразование положения спрайта в <code>RenderService</code> вычитает половину клетки перед применением базиса.</p>
+<p>Изометрический растеризатор вычисляет край ромба и для каждого экранного пикселя выбирает цвет в текстуре. Боковая грань и крона дерева увеличивают область отсечения. Новым выступающим материалам понадобятся обновлённые границы <code>in_view</code>. Редактор получает атлас и таблицы выборки из того же растеризатора.</p>
+<h2>Сериализация K2M1</h2>
+<p>Файл K2M1 содержит текст. Первая строка состоит из сигнатуры <code>K2M1</code>, ширины, высоты, номера камеры (0 сверху, 1 сбоку, 2 под углом) и числа пользовательских текстур. Далее для каждой текстуры записан десятичный ключ и 1536 шестнадцатеричных цифр RGB. Оставшиеся строки идут по возрастанию Y, по две шестнадцатеричные цифры на клетку. Бит 7 означает препятствие. Младшие семь бит содержат номер материала.</p>
+<p>Материалы от 1 до 8 — трава, земля, вода, песок, ель, камень, мост и цветы. Ноль оставляет клетку прозрачной. Ключи 9–32 задаёт автор карты. Текстура хранится один раз на ключ. В памяти Rust одна клетка занимает 2 байта, а пользовательская текстура — 768 байт пикселей. Сетка 512 × 512 занимает 512 КиБ плюс таблица ресурсов и загруженные текстуры. Команды отрисовки передаются потоком за O(ширина × высота). Выходной буфер переиспользуется между кадрами.</p>
+<p>Стенд <code>cargo bench --offline --bench scenes</code> после подготовки буферов заполняет карту 32 × 32, отрисовывает все три проекции, проверяет препятствие, передаёт события и смешивает звук. Проверка требует ноль новых выделений в этой последовательности. Создание карты, её кодирование, загрузка ресурсов и история GUI имеют отдельный расход памяти.</p>
+<p>Парсер <code>Map::from_str</code> проверяет размеры, номера материалов, длину строк и отсутствие лишних полей. При расширении формата сохраните чтение старых файлов и обновите кодирование и декодирование в <code>src/editor.template.html</code>. Проверьте цикл Rust → редактор → Rust на карте с пользовательской текстурой и невидимой стеной.</p>
+</article>
+<article hidden id="games" data-book="development" data-icon="game" data-group="Разработка"><h1>Как устроены игры</h1>
+<p>Карты находятся в <code>examples/docs/levels.rs</code>. Ширина определяется первой строкой. Символы @ и N задают старт и NPC, звёздочки обозначают цели. T, R и H кодируют дерево, камень и дом. Для каждой позиции Rust пробует четыре движения через <code>PhysicsService</code> и записывает разрешённые направления в биты 0–3 в порядке вверх, вправо, вниз, влево. Размер коллайдера меньше стороны клетки.</p>
+<p>Камера задаёт экранный базис двух единичных векторов. Боковой уровень записан сверху вниз, поэтому при переходе к координатам мира порядок строк разворачивается. Лестницы соединяют горизонтальные настилы. В изометрической игре клетки B становятся проходимыми после активации рычага L. Динамическая блокировка дополнительно проверяется в браузере.</p>
+<p>В <code>docs/site/play.js</code> состояние задания проходит этапы знакомства, выполнения, возврата и завершения. Каждая собранная цель хранится в множестве по индексу клетки. Фон рисуется один раз при открытии уровня. Функция <code>drawGame</code> совмещает фон, персонажей, цели и анимацию шага. При закрытии останавливаются анимация и повтор ввода. Прогресс хранится только до перезапуска игры.</p>
+<p>Чтобы изменить маршрут, отредактируйте строки карты, проверьте доступность всех целей, запустите <code>cargo test --features gui,service-physics --example docs</code> и пройдите изменённый участок в браузере.</p>
+</article>
+<article hidden id="checks" data-book="development" data-icon="code" data-group="Разработка"><h1>Сборка и тестирование</h1>
+<p>Из корня проекта запустите проверки. Для компиляции примеров с редактором нужен флаг <code>gui</code>. Все зависимости приложения входят в стандартную поставку Rust.</p>
+<pre class="sh"><code>cargo fmt --all --check
+cargo test --offline --no-default-features
+cargo test --offline --all-features
+cargo test --offline --features gui,service-physics --example docs
+cargo clippy --offline --all-targets --all-features -- -D warnings
+cargo doc --offline --no-deps --all-features</code></pre>
+<h2>Добавление сервиса</h2>
+<p>Создайте файл в <code>src/services</code>, задайте флаг в Cargo.toml и добавьте условные объявление и реэкспорт в <code>src/services/mod.rs</code>. Задайте пределы очередей при инициализации и решите, что получит вызывающий код при переполнении. Вынесите выделение памяти из тика. Для диагностических сообщений используйте <code>service_log!</code>. Проверьте сборку только с новым флагом и отдельно со всеми сервисами.</p>
+<h2>Обновление документации</h2>
+<p>Тексты сайта хранятся в <code>docs/site/usage.md</code>, <code>docs/site/development.md</code>, <code>README.md</code> и <code>docs/guide.md</code>. Команда <code>python3 docs/site/build.py</code> собирает фрагмент <code>chapters.html</code> с помощью Pandoc 3. Сохраните его в Git вместе с исходниками. Для запуска готового сайта Python и Pandoc не нужны.</p>
+<pre class="sh"><code>cargo run --offline --features gui,service-physics --example docs</code></pre>
+<p>Сервер отдаёт встроенную страницу на <code>http://localhost:7879/</code>. Добавьте <code>-- --port 9000</code> для другого порта. При редактировании исходников перезапустите команду, чтобы Cargo включил новые ресурсы.</p>
+</article>
+<article hidden id="performance" data-book="development" data-icon="gauge" data-group="Разработка"><h1>Производительность</h1>
+<p>Из каталога библиотеки выполните <code>cargo bench --offline --bench scenes</code>. Стенд использует одну нить и профиль Cargo <code>bench</code> с оптимизациями. После 12 прогревочных тиков берётся медиана девяти серий. В каждой серии выполняется 500, 12 и 24 тика соответственно. Измеряется среднее время тика в серии. Создание мира и печать результатов находятся вне замера времени.</p>
+<p>Один запуск на Linux x86-64, Intel Xeon Platinum 8573C (виртуальная машина), Rust 1.85.1. Тип данных игры — <code>()</code>. Оба сценария с коллайдерами включают движение и полный поиск контактов.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Сцена</th>
+<th style="text-align: right;">Сущности / коллайдеры</th>
+<th style="text-align: right;">Время на тик</th>
+<th style="text-align: right;">Резерв массивов</th>
+<th style="text-align: right;">Кандидаты / контакты за тик</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Движение</td>
+<td style="text-align: right;">10 000 / 0</td>
+<td style="text-align: right;">5,15 мкс</td>
+<td style="text-align: right;">320 000 Б</td>
+<td style="text-align: right;">0 / 0</td>
+</tr>
+<tr class="even">
+<td>Сетка 64 × 64</td>
+<td style="text-align: right;">4 096 / 4 096</td>
+<td style="text-align: right;">419,56 мкс</td>
+<td style="text-align: right;">278 528 Б</td>
+<td style="text-align: right;">129 024 / 0</td>
+</tr>
+<tr class="odd">
+<td>Все центры совпадают</td>
+<td style="text-align: right;">256 / 256</td>
+<td style="text-align: right;">193,95 мкс</td>
+<td style="text-align: right;">17 408 Б</td>
+<td style="text-align: right;">32 640 / 32 640</td>
+</tr>
+</tbody>
+</table>
+<p>В сетке расстояние между центрами равно 4 единицам, полуразмер равен 1. Из 8 386 560 возможных пар в проверку попали 129 024. В сцене со всеми центрами в одной точке обработчик посетил все пары. Эти два случая показывают, как распределение объектов влияет на стоимость поиска.</p>
+<p>Глобальный счётчик в стенде перехватывает вызовы выделения и переразмеривания памяти. Во время замеров всех трёх сцен он зарегистрировал <strong>0</strong> вызовов. Отдельная проверка также дала <strong>0</strong> на четырёх циклах заполнения и очистки мира, включая первый поиск контактов после создания. Размер сцены и распределение объектов можно менять непосредственно в стенде. <a href="https://github.com/Embarcaderocpp/kinet2d/blob/dev/benches/scenes.rs">Исходный код замера</a></p>
+<h2>Измерение сервисного слоя</h2>
+<p><code>cargo bench --offline --features services --bench scenes</code> измеряет обращения к глобальному аллокатору. Проверка сервисов выполняет 32 кадра с двумя загруженными сценами, периодическим таймером, сменой сцен, управлением, столкновением, звуком и рендерингом. Буферы, слоты, очереди и ресурсы подготовлены до начала измерения. В проверенном цикле зарегистрировано ноль новых выделений. Приложение отвечает за затраты собственных обработчиков.</p>
+</article>

@@ -1,0 +1,665 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  --ink: #172239;
+  --dim: #536176;
+  --blue: #4554d6;
+  --line: #e4e8ef;
+  --soft: #f5f7fb;
+  --active: #eceffd;
+  --side: 262px;
+  --head: 70px;
+}
+body {
+  margin: 0;
+  color: var(--ink);
+  font:
+    16px/1.65 Inter,
+    "Segoe UI",
+    Arial,
+    sans-serif;
+}
+a {
+  color: var(--blue);
+  text-decoration: none;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+button {
+  border: none;
+  background: none;
+  cursor: pointer;
+  padding: 0;
+}
+svg {
+  display: block;
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+header {
+  height: var(--head);
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  background: white;
+  z-index: 3;
+}
+.bar,
+.wrap {
+  max-width: 1480px;
+  margin: auto;
+  display: flex;
+}
+.bar,
+.logo,
+nav,
+nav a,
+#search,
+.git,
+#menu a,
+#crumb,
+.find,
+.gamebar,
+.quest,
+.keys,
+#arrows,
+.sourcebar,
+#pages {
+  display: flex;
+  align-items: center;
+}
+.bar {
+  height: 100%;
+  padding-right: 3%;
+  gap: 30px;
+}
+.logo {
+  width: var(--side);
+  padding-left: 34px;
+  gap: 11px;
+  color: #131d33;
+  letter-spacing: -0.9px;
+  font-size: 23px;
+  font-weight: 800;
+}
+.mark {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 30px;
+  height: 32px;
+}
+.mark i {
+  position: absolute;
+  width: 29px;
+  height: 16px;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  background: var(--blue);
+}
+.mark i:first-child {
+  bottom: 1px;
+  background: #27389f;
+}
+.mark i:nth-child(2) {
+  bottom: 8px;
+  background: #5262eb;
+}
+.mark i:last-child {
+  bottom: 15px;
+  background: #8494ff;
+}
+nav {
+  height: 100%;
+  gap: 30px;
+}
+nav a,
+.git {
+  font-size: 14px;
+  color: var(--dim);
+  font-weight: 600;
+  gap: 8px;
+}
+nav a {
+  height: 100%;
+  position: relative;
+}
+nav a.active {
+  color: var(--blue);
+}
+nav a.active:after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  height: 3px;
+  left: 0;
+  right: 0;
+  background: var(--blue);
+  border-radius: 4px;
+}
+#search {
+  gap: 9px;
+  color: #687487;
+  font-size: 13px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #f8f9fb;
+  padding: 8px 11px;
+  margin-left: auto;
+  width: min(295px, 30vw);
+}
+kbd {
+  font: 12px monospace;
+  background: #fff;
+  color: #5d687b;
+  border: 1px solid #dfe3ea;
+  border-radius: 4px;
+  padding: 3px 6px;
+}
+#search kbd {
+  margin-left: auto;
+}
+#menu {
+  width: var(--side);
+  flex-shrink: 0;
+  height: calc(100dvh - var(--head));
+  position: sticky;
+  top: var(--head);
+  overflow: auto;
+  background: #fafbfe;
+  border-right: 1px solid var(--line);
+  padding: 30px 18px;
+  scrollbar-width: thin;
+}
+#menu h3 {
+  margin: 27px 14px 9px;
+  color: #78859a;
+  font-size: 11px;
+  letter-spacing: 1.3px;
+  text-transform: uppercase;
+}
+#menu h3:first-child {
+  margin-top: 0;
+}
+#menu a {
+  padding: 9px 13px;
+  font-size: 14px;
+  color: #455268;
+  border-radius: 7px;
+  gap: 11px;
+  line-height: 1.5;
+  margin: 2px 0;
+}
+#menu a svg {
+  width: 17px;
+  height: 17px;
+}
+#menu a.active,
+#menu a:hover,
+#results a:hover {
+  background: var(--active);
+  color: var(--blue);
+}
+#menu a.active {
+  font-weight: 600;
+}
+main {
+  width: min(calc(100% - var(--side)), 1080px);
+  padding: 37px clamp(32px, 5vw, 86px) 65px;
+  min-width: 0;
+  margin: 0 auto;
+}
+#crumb {
+  font-size: 13px;
+  gap: 10px;
+  color: #6b7890;
+  margin-bottom: 14px;
+}
+#crumb a {
+  font-weight: 600;
+}
+h1,
+h2,
+h3 {
+  line-height: 1.22;
+  letter-spacing: -0.025em;
+}
+h1 {
+  font-size: clamp(34px, 3vw, 45px);
+  margin: 0 0 12px;
+  letter-spacing: -0.045em;
+}
+h2 {
+  font-size: 25px;
+  margin: 34px 0 13px;
+}
+h3 {
+  font-size: 20px;
+  margin-top: 27px;
+}
+p,
+li {
+  color: #455368;
+  margin: 10px 0;
+}
+p.lead {
+  font-size: 17px;
+  line-height: 1.6;
+  max-width: 780px;
+}
+article a:hover {
+  text-decoration: underline;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin: 18px 0 35px;
+}
+.card {
+  border-radius: 13px;
+  border: 1px solid #dfe4eb;
+  overflow: hidden;
+  text-align: left;
+  background: white;
+  box-shadow: 0 3px 6px #223a5a08;
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s;
+}
+.card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 7px 16px #13214a1a;
+}
+canvas {
+  image-rendering: pixelated;
+  display: block;
+  width: 100%;
+}
+.card .info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px 16px;
+  gap: 5px;
+}
+.info b,
+.info small {
+  display: block;
+  line-height: 1.45;
+}
+.info b {
+  letter-spacing: -0.025em;
+  font-size: 16px;
+}
+.info small {
+  color: #64728a;
+  font-size: 13px;
+  margin-top: 3px;
+}
+.play {
+  color: var(--blue);
+  background: var(--active);
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.play svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+.card:hover .play {
+  color: white;
+  background: var(--blue);
+}
+code,
+pre {
+  font:
+    14px/1.65 "IBM Plex Mono",
+    Consolas,
+    monospace;
+}
+code {
+  background: #f0f3f9;
+  padding: 2px 5px;
+  border-radius: 4px;
+  color: #3f4db5;
+  overflow-wrap: anywhere;
+}
+.source {
+  background: #192234;
+  color: #e3e9f5;
+  border-radius: 11px;
+  margin: 15px 0 24px;
+  overflow: hidden;
+}
+.sourcebar {
+  padding: 8px 16px;
+  background: #232d40;
+  font-size: 12px;
+  color: #c2cce1;
+  justify-content: space-between;
+}
+.copy {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.copy svg {
+  width: 15px;
+  height: 15px;
+}
+pre {
+  overflow: auto;
+  padding: 17px 20px;
+  margin: 0;
+}
+pre code {
+  padding: 0;
+  color: inherit;
+  background: none;
+  overflow-wrap: normal;
+}
+table {
+  display: block;
+  overflow: auto;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin: 20px 0;
+}
+th,
+td {
+  border: 1px solid var(--line);
+  text-align: left;
+  padding: 10px 14px;
+  vertical-align: top;
+}
+th {
+  background: var(--soft);
+}
+#pages {
+  margin-top: 36px;
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 14px;
+}
+dialog {
+  color: inherit;
+  border: 0;
+  border-radius: 16px;
+  box-shadow: 0 14px 80px #10192c44;
+  padding: 0;
+  width: min(950px, 95vw);
+  max-height: 95dvh;
+}
+dialog::backdrop {
+  background: #0d1426a8;
+}
+.gamebar,
+.quest,
+.keys {
+  gap: 15px;
+  padding: 14px 22px;
+}
+.gamebar strong {
+  font-size: 19px;
+}
+#view,
+.keys {
+  color: var(--dim);
+  font-size: 13px;
+}
+.gamebar button,
+.close {
+  font: 25px Arial;
+  width: 32px;
+}
+#restart {
+  margin-left: auto;
+}
+#screen {
+  max-height: 61dvh;
+  object-fit: contain;
+  background: #142534;
+}
+.quest,
+.keys {
+  justify-content: space-between;
+}
+.quest {
+  min-height: 92px;
+}
+#speech {
+  font-size: 14px;
+  color: var(--dim);
+}
+#task {
+  font-size: 16px;
+}
+#act {
+  padding: 10px 16px;
+  background: var(--blue);
+  color: white;
+  border-radius: 8px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.keys {
+  border-top: 1px solid var(--line);
+  background: #fafbfc;
+}
+#arrows {
+  gap: 6px;
+}
+#arrows button {
+  background: white;
+  border: 1px solid #dbe1ec;
+  font-size: 20px;
+  border-radius: 7px;
+  width: 43px;
+  touch-action: none;
+}
+#arrows button:active {
+  background: var(--active);
+}
+#finder {
+  max-width: 620px;
+}
+.find {
+  padding: 15px;
+  gap: 10px;
+  border-bottom: 1px solid var(--line);
+}
+#query {
+  outline: none;
+  border: none;
+  flex: 1;
+  min-width: 0;
+}
+#results {
+  max-height: 55dvh;
+  overflow: auto;
+  padding: 10px;
+}
+#results a {
+  display: block;
+  border-radius: 6px;
+  padding: 10px;
+  font-size: 15px;
+}
+#results small {
+  display: block;
+  color: var(--dim);
+}
+.mobile,
+[hidden] {
+  display: none !important;
+}
+@media (max-width: 1100px) {
+  :root {
+    --side: 225px;
+  }
+  .bar {
+    gap: 18px;
+  }
+  .logo {
+    padding-left: 22px;
+  }
+  #menu {
+    padding: 25px 10px;
+  }
+  main {
+    padding: 30px;
+  }
+  #search kbd,
+  .git span {
+    display: none;
+  }
+  .cards {
+    gap: 12px;
+  }
+  .card .info {
+    padding: 11px;
+  }
+  .info b {
+    font-size: 14px;
+  }
+}
+@media (max-width: 900px) {
+  .mobile {
+    display: block !important;
+  }
+  .bar {
+    padding: 0 16px;
+  }
+  .logo {
+    width: auto;
+    padding: 0;
+  }
+  #menu {
+    display: none;
+    position: fixed;
+    left: 0;
+    z-index: 2;
+    box-shadow: 14px 10px 26px #14244118;
+  }
+  #menu.open {
+    display: block;
+  }
+  main {
+    width: 100%;
+  }
+  #search {
+    width: auto;
+  }
+  #search span {
+    display: none;
+  }
+}
+@media (max-width: 660px) {
+  :root {
+    --head: 56px;
+  }
+  main {
+    padding: 22px 16px;
+  }
+  .logo {
+    font-size: 17px;
+    gap: 3px;
+  }
+  .mark {
+    transform: scale(0.75);
+  }
+  .bar,
+  nav {
+    gap: 12px;
+  }
+  nav a {
+    font-size: 12px;
+  }
+  .git {
+    display: none;
+  }
+  #search {
+    padding: 4px;
+    background: none;
+    border: 0;
+  }
+  .cards {
+    grid-template-columns: 1fr;
+  }
+  .card {
+    display: flex;
+    align-items: stretch;
+  }
+  .card canvas {
+    width: 36%;
+    object-fit: cover;
+  }
+  .card .info {
+    flex: 1;
+  }
+  .info b {
+    font-size: 15px;
+  }
+  p.lead,
+  body {
+    font-size: 15px;
+  }
+  h2 {
+    font-size: 22px;
+    margin-top: 25px;
+  }
+  .gamebar,
+  .quest,
+  .keys {
+    padding: 12px;
+    gap: 7px;
+  }
+  #view,
+  .keys > div:first-child {
+    display: none;
+  }
+  .quest {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .keys {
+    justify-content: center;
+  }
+  #arrows button {
+    width: 54px;
+    height: 43px;
+  }
+  .gamebar strong {
+    font-size: 16px;
+  }
+  #speech {
+    font-size: 13px;
+  }
+  #pages {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 390px) {
+  .logo .mark {
+    display: none;
+  }
+  .bar {
+    gap: 8px;
+  }
+}
