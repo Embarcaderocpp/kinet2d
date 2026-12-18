@@ -62,3 +62,7 @@ required-features = ["service-map"]
 [[example]]
 name = "docs"
 required-features = ["gui", "service-physics"]
+
+[[example]]
+name = "free_move"
+required-features = ["service-physics", "service-input"]

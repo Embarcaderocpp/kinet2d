@@ -428,8 +428,21 @@ dialog::backdrop {
   font: 25px Arial;
   width: 32px;
 }
-#restart {
+#walkthrough {
   margin-left: auto;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.try-game {
+  border: 1px solid currentColor;
+  border-radius: 7px;
+  padding: 8px 14px;
+  color: #384ad6;
+  font-weight: 600;
+}
+.try-game:hover {
+  background: #edf0ff;
 }
 #screen {
   max-height: 61dvh;

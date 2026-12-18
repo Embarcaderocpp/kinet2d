@@ -1,5 +1,6 @@
 const stories = [
   {
+    chapter: "forest",
     name: "Лесная аптека",
     view: "Вид сверху",
     npc: "Мира",
@@ -8,6 +9,7 @@ const stories = [
     end: "Спасибо! Теперь хватит настоя на всю деревню.",
   },
   {
+    chapter: "pass",
     name: "Огни перевала",
     view: "Вид сбоку",
     npc: "Смотритель",
@@ -16,6 +18,7 @@ const stories = [
     end: "Я вижу огни каравана. Все добрались до перевала!",
   },
   {
+    chapter: "island",
     name: "Остров туманов",
     view: "Под углом",
     npc: "Картограф",
@@ -34,10 +37,11 @@ const offsets = [
   [-1, 0],
 ];
 function position(i) {
-  const { level, w, ox, oy } = current,
-    [a, b, c, d] = level.basis;
-  const x = i % w,
-    y = Math.floor(i / w);
+  return project(i % current.w, Math.floor(i / current.w));
+}
+function project(x, y) {
+  const { level, ox, oy } = current;
+  const [a, b, c, d] = level.basis;
   return [ox + a * x + c * y, oy + b * x + d * y];
 }
 function landscape() {
@@ -109,8 +113,54 @@ function marker(x, y, color) {
   box(x, y - 7, 1, 4, color);
   box(x, y - 2, 1, 1, color);
 }
+// Island coordinates are measured from tile centres. Each frame travels
+// at most 0.2 tiles, so only the leading edge can enter a new tile.
+const controls = new Map();
+function slide(g, xAxis, delta) {
+  if (!delta) return;
+  const half = 0.25,
+    sign = Math.sign(delta);
+  const axis = xAxis ? "x" : "y";
+  const cross = xAxis ? g.y : g.x;
+  let next = g[axis] + delta;
+  const front = Math.floor(next + sign * half + 0.5);
+  for (let k = Math.floor(cross - half + 0.5); k < cross + half + 0.5; k++) {
+    const x = xAxis ? front : k,
+      y = xAxis ? k : front;
+    const i = y * g.w + x;
+    const outside = x < 0 || y < 0 || x >= g.w || y >= g.level.rows.length;
+    if (outside || g.level.solid[i] || (g.tiles[i] === "B" && !g.bridge)) {
+      next = front - sign * (0.5 + half);
+      break;
+    }
+  }
+  g[axis] = next;
+}
+function advanceIsland(g, now) {
+  const dt = Math.min(0.05, Math.max(0, now - g.last) / 1000);
+  g.last = Math.max(now, g.last);
+  if (g.won || !controls.size || !dt) return;
+  let mask = 0;
+  for (const dir of controls.values()) mask |= 1 << dir;
+  const dx = Number(!!(mask & 2)) - Number(!!(mask & 8));
+  const dy = Number(!!(mask & 4)) - Number(!!(mask & 1));
+  if (!dx && !dy) return;
+  const scale = (4 * dt) / Math.hypot(dx, dy);
+  const x = g.x,
+    y = g.y;
+  slide(g, true, dx * scale);
+  slide(g, false, dy * scale);
+  const distance = Math.hypot(g.x - x, g.y - y);
+  if (!distance) return;
+  g.distance += distance;
+  g.face = Math.sign(g.x - x - (g.y - y)) || g.face;
+  g.started = now;
+  const close = nearby(target());
+  if (close !== g.close) update();
+}
 function drawGame(now) {
   const g = current;
+  if (g.id === 2) advanceIsland(g, now);
   ctx = screen.getContext("2d");
   ctx.drawImage(g.bg, 0, 0);
   const t = Math.min(1, Math.max(0, (now - g.started) / 114));
@@ -143,22 +193,33 @@ function drawGame(now) {
     if (g.active && !g.bridge) marker(x, y - 13 + pulse, "#ffdf64");
   }
   const [nx, ny] = position(g.npc);
-  hero(nx - (g.player === g.npc ? 5 : 0), ny + 6, true);
+  hero(nx - ((g.id === 2 ? islandDistance(g.npc) < 0.45 : g.player === g.npc) ? 5 : 0), ny + 6, true);
   if (!g.active || g.done.size === g.items.length) marker(nx, ny - 10 + pulse, "#ffdf64");
-  const [px, py] = position(g.player),
-    [sx, sy] = position(g.previous);
-  hero(
-    sx + (px - sx) * t,
-    sy + (py - sy) * t + 6 - (t < 1 ? 1 : 0),
-    false,
-    t < 1 ? (g.steps % 2) + 1 : 0,
-    1,
-    g.face,
-  );
+  if (g.id === 2) {
+    const [x, y] = project(g.x, g.y);
+    const step = now - g.started < 70 ? 1 + (Math.floor(g.distance * 3) % 2) : 0;
+    hero(x, y + 6 - (step === 1 ? 1 : 0), false, step, 1, g.face);
+  } else {
+    const [px, py] = position(g.player),
+      [sx, sy] = position(g.previous);
+    hero(
+      sx + (px - sx) * t,
+      sy + (py - sy) * t + 6 - (t < 1 ? 1 : 0),
+      false,
+      t < 1 ? (g.steps % 2) + 1 : 0,
+      1,
+      g.face,
+    );
+  }
   animation = requestAnimationFrame(drawGame);
+}
+function islandDistance(i) {
+  const { x, y, w } = current;
+  return Math.hypot(x - (i % w), y - Math.floor(i / w));
 }
 function nearby(i) {
   if (i === undefined) return false;
+  if (current.id === 2) return islandDistance(i) <= 1.1;
   const { player, w } = current;
   return Math.abs((player % w) - (i % w)) + Math.abs(Math.floor(player / w) - Math.floor(i / w)) <= 1;
 }
@@ -187,7 +248,8 @@ function update(message) {
               : "Опустить мост";
   $("act").textContent = verb;
   $("task").textContent = g.won
-    ? "Задание выполнено · " + g.steps + " шагов"
+    ? "Задание выполнено · " +
+      (g.id === 2 ? "путь " + g.distance.toFixed(1) + " кл." : g.steps + " шагов")
     : !g.active
       ? "Заговорите с NPC · " + s.npc
       : ready
@@ -195,9 +257,10 @@ function update(message) {
         : g.id === 2 && !g.bridge
           ? "Найдите красный рычаг"
           : s.goal + " · " + g.done.size + "/" + g.items.length;
+  g.close = nearby(target());
   $("speech").textContent =
     message ||
-    (nearby(target())
+    (g.close
       ? "Нажмите E или кнопку «" + verb + "»."
       : g.id === 1
         ? "Идите вдоль настила. На лестницах поднимайтесь и спускайтесь стрелками."
@@ -238,10 +301,6 @@ function move(dir) {
   const [dx, dy] = offsets[dir],
     next = g.player + dy * g.w + dx;
   if (!(g.level.moves[g.player] & (1 << dir))) return;
-  if (g.tiles[next] === "B" && !g.bridge) {
-    update("Мост поднят. Найдите рычаг на восточном острове.");
-    return;
-  }
   g.previous = g.player;
   g.player = next;
   g.started = performance.now();
@@ -251,10 +310,23 @@ function move(dir) {
   update();
 }
 function stopWalk() {
+  controls.clear();
   clearInterval(repeat);
   held = null;
 }
+function release(key) {
+  if (controls.has(key)) {
+    advanceIsland(current, performance.now());
+    controls.delete(key);
+  }
+  if (held === key) stopWalk();
+}
 function walk(dir, key) {
+  if (current.id === 2) {
+    advanceIsland(current, performance.now());
+    controls.set(key, dir);
+    return;
+  }
   stopWalk();
   held = key;
   move(dir);
@@ -274,6 +346,10 @@ function start(id) {
     tiles,
     player,
     previous: player,
+    x: player % w,
+    y: Math.floor(player / w),
+    distance: 0,
+    last: performance.now(),
     started: -1000,
     steps: 0,
     face: 1,
@@ -287,6 +363,7 @@ function start(id) {
     ox: id === 2 ? level.rows.length * 16 : 8,
     oy: 24,
   };
+  $("walkthrough").href = "#" + stories[id].chapter;
   $("name").textContent = stories[id].name;
   $("view").textContent = stories[id].view;
   landscape();
@@ -322,7 +399,7 @@ window.addEventListener("keydown", (e) => {
   }
 });
 window.addEventListener("keyup", (e) => {
-  if (held === e.code) stopWalk();
+  release(e.code);
 });
 window.addEventListener("blur", stopWalk);
 for (const button of $("arrows").children) {
@@ -330,9 +407,12 @@ for (const button of $("arrows").children) {
     button.setPointerCapture(e.pointerId);
     walk(+button.dataset.dir, e.pointerId);
   };
-  button.onlostpointercapture = () => stopWalk();
+  button.onlostpointercapture = (e) => release(e.pointerId);
   button.onclick = (e) => {
-    if (e.detail === 0) move(+button.dataset.dir);
+    if (e.detail !== 0) return;
+    if (current.id !== 2) return move(+button.dataset.dir);
+    walk(+button.dataset.dir, button);
+    setTimeout(() => release(button), 90);
   };
 }
 for (const button of document.querySelectorAll(".close"))

@@ -158,11 +158,21 @@ pub fn export() -> Result<String, Box<dyn std::error::Error>> {
         let (a, b) = level.camera.project(1, 0);
         let (c, d) = level.camera.project(0, 1);
         let sign = if level.camera == Camera::Side { -1 } else { 1 };
+        let collision = if level.camera == Camera::Angled {
+            let solid: Vec<u8> = level
+                .rows
+                .iter()
+                .flat_map(|row| row.bytes())
+                .map(|ch| u8::from(material(ch).solid))
+                .collect();
+            format!("solid:{solid:?}")
+        } else {
+            format!("moves:{:?}", movement(level)?)
+        };
         write!(
             js,
-            "{{rows:{:?},moves:{:?},basis:[{a},{b},{},{}]}},",
+            "{{rows:{:?},{collision},basis:[{a},{b},{},{}]}},",
             level.rows,
-            movement(level)?,
             c * sign,
             d * sign
         )?;

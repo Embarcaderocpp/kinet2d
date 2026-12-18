@@ -96,13 +96,14 @@ cargo doc --all-features --no-deps --open</code></pre>
 <article hidden id="quests" data-book="usage" data-icon="game" data-group="Начало работы"><h1>Игры и задания</h1>
 <div class="cards"></div>
 
-<p>Управляйте героем в оранжевой шапке клавишами WASD или стрелками. Удержание повторяет шаг. Действие выполняется клавишей E или кнопкой под картой на клетке цели или на соседней клетке по горизонтали или вертикали. На сенсорном экране используйте кнопки направления. Значок ↻ начинает игру заново. Esc закрывает её.</p>
+<p>Управляйте героем в оранжевой шапке клавишами WASD или стрелками. В лесу и на перевале удержание повторяет шаг. На островах персонаж движется свободно. Для действия подойдите вплотную к цели и нажмите E или кнопку под картой. На сенсорном экране используйте кнопки направления. Значок ↻ начинает игру заново. Esc закрывает её.</p>
+<p>Разбор кода доступен для каждой игры. Откройте <a href="#forest">Лесную аптеку</a>, <a href="#pass">Огни перевала</a>, <a href="#island">Остров туманов</a> или <a href="#terminal">игры в терминале</a>. Для управления без привязки к клеткам см. <a href="#movement">Свободное движение</a>.</p>
 <h2>Лесная аптека</h2>
 <p>Подойдите к Мире у дома и возьмите заказ. Соберите три красных цветка. Один растёт за ручьём, перейти который можно только по мосту. Два других ищите справа от дома и в юго-западном углу леса. Вернитесь к Мире, чтобы отдать сбор.</p>
 <h2>Огни перевала</h2>
 <p>Идите вправо к смотрителю и примите поручение. Сначала найдите лестницу справа. Поднимитесь к первому маяку и зажгите его. Дальше путь лежит влево к следующей лестнице. Зажгите все три огня, спуститесь тем же путём и поговорите со смотрителем. Двигаться по воздуху нельзя.</p>
 <h2>Остров туманов</h2>
-<p>Картограф потерял кристалл. Найдите красный рычаг на восточном острове, опустите мост и перейдите на север. Заберите кристалл и вернитесь к картографу. В изометрии стрелка вверх ведёт вправо и вверх по экрану, стрелка вправо — вправо и вниз. Ориентируйтесь по осям ромба.</p>
+<p>Картограф потерял кристалл. Найдите красный рычаг на восточном острове, опустите мост и перейдите на север. Заберите кристалл и вернитесь к картографу. В изометрии стрелка вверх ведёт вправо и вверх по экрану, стрелка вправо — вправо и вниз. Удерживайте две клавиши для движения между осями ромба. Например, W + D ведут вправо по экрану. Отпустите клавиши, чтобы остановиться в любой точке. Для разговора и взаимодействия достаточно приблизиться на 1,1 клетки. <a href="#island">Как устроено движение</a>.</p>
 <h2>Две игры в терминале</h2>
 <p>Запустите одну из команд в каталоге проекта. Обе игры используют генерацию уровня через <code>MapService</code> и проверяют препятствия методом <code>overlaps</code>. Окно редактора для игры не требуется.</p>
 <pre class="sh"><code>cargo run --offline --features service-map --example coins
@@ -150,6 +151,7 @@ fn main() -&gt; Result&lt;(), Error&gt; {
 <p>Контакт возникает при положительном перекрытии по обеим осям. Касание ребром или углом даёт ноль контактов. За проход каждая подходящая пара приходит один раз. В <code>a</code> будет меньший номер слота. <code>normal</code> показывает, куда сместить <code>b</code>, а <code>depth</code> содержит минимальное смещение в субпикселях до касания. При равной глубине выбирается ось X, при совпадении центров на выбранной оси — положительное направление.</p>
 <p>Для контакта со стеной <code>hit.separated_position(player, old_position)</code> вычисляет новую позицию игрока, считая стену неподвижной. Это локальная коррекция для одной пары из текущего снимка. Реакцию по скорости, отскок и взаимодействие нескольких тел задаёт игра. Для датчика или монеты достаточно обработать сам факт пересечения. Метод <code>visit_contacts</code> заново вычисляет контакты при каждом вызове.</p>
 <p>Проверка дискретна. Быстрое тело может за один тик пройти сквозь тонкое препятствие. Для такой механики нужны более мелкий шаг с пересчётом скорости или проверка пересечения вдоль траектории на стороне игры. Геометрия ядра рассчитана на прямоугольники без вращения.</p>
+<p>Для перемещения с шагом меньше клетки откройте <a href="#movement">пример с WASD и скольжением вдоль стены</a>.</p>
 <h2>Подбор монеты и остановка у стены</h2>
 <p>Выполните <code>cargo run --offline --example collect</code>. Обработчик контактов сохраняет событие подбора и откладывает изменение мира до окончания обхода.</p>
 <pre class="rust"><code>use core::time::Duration;
@@ -224,6 +226,103 @@ fn main() -&gt; Result&lt;(), Error&gt; {
     Ok(())
 }
 </code></pre>
+</article>
+<article hidden id="movement" data-book="usage" data-icon="motion" data-group="Библиотека"><h1>Свободное движение</h1>
+<p>В <code>World</code> центр персонажа может находиться между центрами клеток. Одна клетка равна <code>SUBPIXELS</code> (256). Вызов <code>Vec2::from_units(1, 0)</code> задаёт смещение на целую клетку, а <code>Vec2::from_raw(17, 0)</code> — на 17/256 клетки. При 60 тиках в секунду это примерно четыре клетки в секунду. Для другой скорости умножьте число клеток в секунду на 256, разделите на частоту тиков и округлите.</p>
+<h2>Пример с вводом и коллизиями</h2>
+<p>Из корня библиотеки запустите пример. Он воспроизводит четыре тика с заданными нажатиями и проверяет координаты. Окно для этого примера не требуется.</p>
+<pre class="sh"><code>cargo run --offline --features service-physics,service-input --example free_move</code></pre>
+<pre class="rust"><code>use kinet2d::{
+    graphics::Camera,
+    map::Tile,
+    services::{Button, Input, InputService, MapService, PhysicsService},
+    Collider, Vec2, World,
+};
+
+fn velocity(input: &amp;InputService&lt;1&gt;) -&gt; Vec2 {
+    let down = |key| i32::from(input.button(Button::Key(key)).unwrap().down);
+    let dx = down(b&#39;D&#39;) - down(b&#39;A&#39;);
+    let dy = down(b&#39;S&#39;) - down(b&#39;W&#39;);
+    let speed = if dx != 0 &amp;&amp; dy != 0 { 12 } else { 17 };
+    Vec2::from_raw(dx * speed, dy * speed)
+}
+
+fn main() -&gt; Result&lt;(), Box&lt;dyn std::error::Error&gt;&gt; {
+    let map = MapService::generate(6, 4, Camera::Top, 0, |x, _| Tile {
+        texture: if x == 3 { 6 } else { 1 },
+        solid: x == 3,
+    })?;
+    let mut world = World::with_capacity(1, 1)?;
+    let player = world.spawn(Vec2::from_raw(680, 384), Vec2::ZERO, ())?;
+    world.set_collider(player, Collider::new(Vec2::from_raw(64, 64))?)?;
+    let physics = PhysicsService::default();
+    let mut input = InputService::&lt;1&gt;::default();
+
+    // Один кадр на тик. Замените сценарий событиями окна в своей игре.
+    for (tick, (right, down)) in [(true, false), (true, true), (true, true), (false, false)]
+        .into_iter()
+        .enumerate()
+    {
+        input.begin_frame();
+        input.apply(Input::Button(Button::Key(b&#39;D&#39;), right));
+        input.apply(Input::Button(Button::Key(b&#39;S&#39;), down));
+        *world.body_mut(player).unwrap().velocity = velocity(&amp;input);
+        physics.step(&amp;mut world, &amp;map, |_| {});
+        let pos = world.body(player).unwrap().position;
+        println!(&quot;{}: {:?}&quot;, tick + 1, pos.to_units());
+        let expected = [(697, 384), (704, 396), (704, 408), (704, 408)];
+        let (x, y) = expected[tick];
+        assert_eq!(pos, Vec2::from_raw(x, y));
+    }
+    Ok(())
+}
+</code></pre>
+<h2>Что происходит у стены</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Тик</th>
+<th>Клавиши</th>
+<th>Центр в субпикселях</th>
+<th>Результат</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>D</td>
+<td>(697, 384)</td>
+<td>Шаг вправо от стартовой точки (680, 384)</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>D + S</td>
+<td>(704, 396)</td>
+<td>Стена ограничивает X, движение по Y продолжается</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>D + S</td>
+<td>(704, 408)</td>
+<td>Герой скользит вдоль стены</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>Клавиши отпущены</td>
+<td>(704, 408)</td>
+<td>Герой останавливается на месте</td>
+</tr>
+</tbody>
+</table>
+<p>Левая грань стены находится в <code>3 × 256 = 768</code>. Полуширина коллайдера равна 64, поэтому центр может дойти до <code>768 − 64 = 704</code>, то есть 2,75 клетки. Без коллайдера тело пройдёт через стену. Для закрытой карты добавьте сплошные клетки по периметру.</p>
+<p>Функция <code>velocity</code> вычитает состояния противоположных клавиш. На диагонали каждая компонента равна примерно <code>17 / √2 ≈ 12</code>, поэтому скорость почти одинакова во всех восьми направлениях. Для аналогового стика умножайте компоненты вектора длиной до единицы на скорость и округляйте до целых субпикселей.</p>
+<h2>Подключение к игровому циклу</h2>
+<ol type="1">
+<li>В начале кадра вызовите <code>input.begin_frame()</code>. Передавайте в <code>apply</code> события нажатия и отпускания из окна. Используйте те же коды клавиш, что и в <code>velocity</code>.</li>
+<li>Получите число тиков через <code>FixedClock::advance</code>. Для каждого тика запишите скорость из <code>velocity(&amp;input)</code> и вызовите <code>physics.step</code> один раз. Дополнительный <code>world.step()</code> сдвинет тело повторно.</li>
+<li>Передайте обновлённый мир в <code>RenderService</code>. При собственной отрисовке сохраняйте дробную часть позиции до перевода в экранные пиксели. Для боковой камеры положительная ось Y направлена вверх, поэтому поменяйте знаки вертикального ввода.</li>
+</ol>
+<p>Попробуйте свободное движение в <a href="#quests">«Острове туманов»</a>. В браузере координаты и столкновения рассчитывает JavaScript по карте препятствий из Rust. В нативной игре тот же принцип реализуется через <code>PhysicsService</code>, как в примере выше. В «Лесной аптеке» и «Огнях перевала» используются переходы между центрами клеток.</p>
 </article>
 <article hidden id="maps" data-book="usage" data-icon="map" data-group="Библиотека"><h1>Карты и камеры</h1>
 <table>
@@ -673,11 +772,272 @@ SceneService → Scene { World&lt;T&gt;, MapService }
 <p>Стенд <code>cargo bench --offline --bench scenes</code> после подготовки буферов заполняет карту 32 × 32, отрисовывает все три проекции, проверяет препятствие, передаёт события и смешивает звук. Проверка требует ноль новых выделений в этой последовательности. Создание карты, её кодирование, загрузка ресурсов и история GUI имеют отдельный расход памяти.</p>
 <p>Парсер <code>Map::from_str</code> проверяет размеры, номера материалов, длину строк и отсутствие лишних полей. При расширении формата сохраните чтение старых файлов и обновите кодирование и декодирование в <code>src/editor.template.html</code>. Проверьте цикл Rust → редактор → Rust на карте с пользовательской текстурой и невидимой стеной.</p>
 </article>
-<article hidden id="games" data-book="development" data-icon="game" data-group="Разработка"><h1>Как устроены игры</h1>
-<p>Карты находятся в <code>examples/docs/levels.rs</code>. Ширина определяется первой строкой. Символы @ и N задают старт и NPC, звёздочки обозначают цели. T, R и H кодируют дерево, камень и дом. Для каждой позиции Rust пробует четыре движения через <code>PhysicsService</code> и записывает разрешённые направления в биты 0–3 в порядке вверх, вправо, вниз, влево. Размер коллайдера меньше стороны клетки.</p>
-<p>Камера задаёт экранный базис двух единичных векторов. Боковой уровень записан сверху вниз, поэтому при переходе к координатам мира порядок строк разворачивается. Лестницы соединяют горизонтальные настилы. В изометрической игре клетки B становятся проходимыми после активации рычага L. Динамическая блокировка дополнительно проверяется в браузере.</p>
+<article hidden id="games" data-book="development" data-icon="game" data-group="Разбор игр"><h1>Как устроены игры</h1>
+<table>
+<thead>
+<tr class="header">
+<th>Игра</th>
+<th>Что проследить в коде</th>
+<th>Где начать</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><a href="#forest">Лесная аптека</a></td>
+<td>Как нажатие E превращается в сбор цветка и сдачу задания</td>
+<td><code>target</code> и <code>action</code></td>
+</tr>
+<tr class="even">
+<td><a href="#pass">Огни перевала</a></td>
+<td>Как Rust вычисляет допустимые шаги и почему лестница меняет маршрут</td>
+<td><code>movement</code> и <code>move</code></td>
+</tr>
+<tr class="odd">
+<td><a href="#island">Остров туманов</a></td>
+<td>Как герой перемещается между клетками и что меняет рычаг</td>
+<td><code>advanceIsland</code> и <code>slide</code></td>
+</tr>
+</tbody>
+</table>
+<h2>Как Rust передаёт карту в браузер</h2>
+<ol type="1">
+<li>При старте сервера <code>examples/docs/main.rs</code> вызывает <code>levels::export()</code> и вставляет полученный массив <code>levels</code> в HTML. Каждая запись содержит строки карты, базис камеры и данные для проверки движения.</li>
+<li>При нажатии на карточку <code>docs/site/nav.js</code> вызывает <code>start(id)</code>. В <code>docs/site/play.js</code> один индекс связывает карту <code>levels[id]</code> с диалогами <code>stories[id]</code>. При перестановке уровней меняйте оба массива и проверяйте условия по <code>id</code>.</li>
+<li><code>landscape</code> рисует фон, а <code>drawGame</code> обновляет персонажей и цели. Формы деревьев, персонажей, кристалла и огня определены в <code>docs/site/art.js</code>. Ввод и отрисовка работают в браузере без запросов к серверу на каждом кадре.</li>
+</ol>
+<p>Фрагменты ниже взяты из функций проекта. Чтобы проверить изменения, перезапустите сервер командой <code>cargo run --offline --features gui,service-physics --example docs</code> и обновите страницу.</p>
+<p>Карты находятся в <code>examples/docs/levels.rs</code>. Ширина определяется первой строкой. Символы @ и N задают старт и NPC, звёздочки обозначают цели. T, R и H кодируют дерево, камень и дом. В лесу и на перевале для каждой позиции Rust пробует четыре движения через <code>PhysicsService</code> и записывает разрешённые направления в биты 0–3 в порядке вверх, вправо, вниз, влево. Размер коллайдера меньше стороны клетки.</p>
+<p>Камера задаёт экранный базис двух единичных векторов. Боковой уровень записан сверху вниз, поэтому при переходе к координатам мира порядок строк разворачивается. Лестницы соединяют горизонтальные настилы. В изометрической игре клетки B становятся проходимыми после активации рычага L. Для островов Rust передаёт маску препятствий <code>solid</code>. Браузер проверяет коллизии при каждом смещении героя.</p>
 <p>В <code>docs/site/play.js</code> состояние задания проходит этапы знакомства, выполнения, возврата и завершения. Каждая собранная цель хранится в множестве по индексу клетки. Фон рисуется один раз при открытии уровня. Функция <code>drawGame</code> совмещает фон, персонажей, цели и анимацию шага. При закрытии останавливаются анимация и повтор ввода. Прогресс хранится только до перезапуска игры.</p>
 <p>Чтобы изменить маршрут, отредактируйте строки карты, проверьте доступность всех целей, запустите <code>cargo test --features gui,service-physics --example docs</code> и пройдите изменённый участок в браузере.</p>
+</article>
+<article hidden id="forest" data-book="development" data-icon="game" data-group="Разбор игр"><h1>Лесная аптека</h1>
+<p><a href="#quests">Откройте игру</a> и возьмите задание у Миры. Проследим путь одного цветка от строки уровня до счётчика в диалоге. Здесь и далее фрагменты взяты из <code>examples/docs/levels.rs</code> и <code>docs/site/play.js</code>. Они выполняются внутри функций игры.</p>
+<h2>От карты к объекту</h2>
+<p>Первая карта <code>LEVELS[0]</code> использует <code>Camera::Top</code>. Координаты отсчитываются от нуля. В строке 2 первый цветок находится в столбце 10. Функция <code>start</code> объединяет строки шириной 23 в массив <code>tiles</code>. Индекс цветка равен <code>2 × 23 + 10 = 56</code>.</p>
+<pre class="javascript"><code>items: tiles.flatMap((c, i) =&gt; (c === &quot;*&quot; ? [i] : [])),
+done: new Set(),</code></pre>
+<p><code>flatMap</code> оставляет только индексы звёздочек. Буква <code>f</code> рисует декоративные цветы. Вода <code>~</code> входит в список сплошных материалов в <code>material</code>, а мост <code>=</code> разрешает проход. Поэтому за вторым цветком придётся перейти ручей.</p>
+<h2>Нажатие E</h2>
+<pre class="javascript"><code>function target() {
+  const g = current;
+  if (!g.active || g.done.size === g.items.length) return g.npc;
+  if (g.id === 2 &amp;&amp; !g.bridge) return g.lever;
+  return g.items.find((i) =&gt; !g.done.has(i) &amp;&amp; nearby(i));
+}</code></pre>
+<p>До первого разговора <code>target</code> возвращает NPC. После разговора <code>active</code> становится истинным. Для леса <code>id = 0</code>, поэтому выполняется поиск первой доступной цели в порядке массива. <code>nearby</code> проверяет, что сумма модулей разностей координат не больше единицы. Диагональное соседство не подходит.</p>
+<pre class="javascript"><code>g.done.add(i);
+update(g.done.size === g.items.length ? &quot;Пора вернуться и сдать задание.&quot; : undefined);</code></pre>
+<p><code>action</code> добавляет 56 в множество <code>done</code>. Следующий вызов <code>drawGame</code> пропускает этот цветок. После третьего сбора <code>target</code> снова возвращает NPC, и разговор с Мирой устанавливает <code>won</code>. Для эксперимента перенесите одну звёздочку на свободный участок тропы, сохранив длину строки. Список целей обновится при следующем запуске.</p>
+<h2>Как Мира принимает заказ</h2>
+<p>В <code>docs/site/play.js</code> клавиша E и кнопка под картой вызывают один обработчик. Посмотрите, почему разговор с тем же NPC сначала запускает задание, а позже завершает его.</p>
+<pre class="javascript"><code>function action() {
+  const g = current,
+    s = stories[g.id];
+  if (g.won) {
+    start(g.id);
+    return;
+  }
+  const i = target();
+  if (!nearby(i)) {
+    update(&quot;Подойдите к цели вплотную и нажмите E.&quot;);
+    return;
+  }
+  if (!g.active) {
+    g.active = true;
+    update(s.npc + &quot; — &quot; + s.intro);
+  } else if (i === g.npc) {
+    g.won = true;
+    stopWalk();
+    update(s.npc + &quot; — &quot; + s.end);
+  } else if (i === g.lever) {
+    g.bridge = true;
+    update(&quot;Мост опущен. Пройдите на северный остров за кристаллом.&quot;);
+  } else {
+    g.done.add(i);
+    update(g.done.size === g.items.length ? &quot;Пора вернуться и сдать задание.&quot; : undefined);
+  }
+}</code></pre>
+<table>
+<thead>
+<tr class="header">
+<th>Действие</th>
+<th>Что вернёт <code>target()</code></th>
+<th>Что изменит <code>action()</code></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Нажать E у Миры в начале</td>
+<td>Индекс Миры</td>
+<td><code>active</code> станет <code>true</code></td>
+</tr>
+<tr class="even">
+<td>Нажать E у первого цветка</td>
+<td>56</td>
+<td>В <code>done</code> появится 56</td>
+</tr>
+<tr class="odd">
+<td>Снова нажать E там же</td>
+<td><code>undefined</code>, если рядом нет другой цели</td>
+<td>Проверка <code>nearby</code> остановит обработчик</td>
+</tr>
+<tr class="even">
+<td>Собрать третий цветок</td>
+<td>Индекс последнего цветка</td>
+<td>Появится просьба вернуться</td>
+</tr>
+<tr class="odd">
+<td>Вернуться к Мире и нажать E</td>
+<td>Индекс Миры</td>
+<td><code>won</code> станет <code>true</code>, движение остановится</td>
+</tr>
+</tbody>
+</table>
+<p>Попробуйте поговорить с Мирой после первого цветка. Сдать задание пока нельзя, потому что <code>target</code> ищет оставшиеся цветки и не возвращает индекс NPC. Условие победы задают совместно <code>target</code> и <code>action</code>.</p>
+</article>
+<article hidden id="pass" data-book="development" data-icon="layers" data-group="Разбор игр"><h1>Огни перевала</h1>
+<p>В <code>LEVELS[1]</code> используется <code>Camera::Side</code>. Начало строк карты соответствует верхней части экрана. Функция <code>movement</code> переводит номер строки в высоту мира через <code>h - 1 - y</code>. Подъём уменьшает номер строки и увеличивает высоту.</p>
+<h2>Где можно стоять</h2>
+<pre class="rust"><code>if side {
+    let supported =
+        ny + 1 &lt; h &amp;&amp; matches!(symbol(level, nx, ny + 1), b&#39;#&#39; | b&#39;-&#39; | b&#39;|&#39;);
+    if to == b&#39;-&#39; || (!supported &amp;&amp; to != b&#39;|&#39;) {
+        continue;
+    }
+    if dy != 0 &amp;&amp; (if dy &lt; 0 { from } else { to }) != b&#39;|&#39; {
+        continue;
+    }
+}</code></pre>
+<p><code>from</code> и <code>to</code> — символы исходной и следующей клетки. Для обычной клетки нужна опора строкой ниже. В сам настил <code>-</code> входить нельзя. Лестница <code>|</code> позволяет стоять без опоры. При подъёме проверяется исходная клетка лестницы, при спуске — целевая. Так можно подняться с последней перекладины на площадку и спуститься обратно.</p>
+<h2>Как Rust строит таблицу шагов</h2>
+<p>В <code>examples/docs/levels.rs</code> функция <code>movement</code> переиспользует одно тело для проверки направлений. Каждый вариант начинается с исходного центра <code>origin</code>. Координата строки растёт вниз, поэтому для боковой камеры знак вертикального смещения меняется.</p>
+<pre class="rust"><code>let velocity = Vec2::from_units(dx, if side { -dy } else { dy });
+let body = world.body_mut(id).unwrap();
+*body.position = origin;
+*body.velocity = velocity;
+physics.step(&amp;mut world, &amp;maps, |_| {});
+if world.body(id).unwrap().position == origin.saturating_add(velocity) {
+    moves[y * w + x] |= 1 &lt;&lt; bit;
+}</code></pre>
+<p>Если тело упёрлось в стену, его конечная позиция отличается от ожидаемой. Бит остаётся нулевым. Сброс позиции и скорости перед новой попыткой позволяет проверять направления независимо.</p>
+<p>В браузере <code>move</code> проверяет его до изменения позиции.</p>
+<pre class="javascript"><code>if (!(g.level.moves[g.player] &amp; (1 &lt;&lt; dir))) return;</code></pre>
+<p>Направления вверх, вправо, вниз и влево соответствуют битам 0–3. Например, маска 10 разрешает только горизонтальное движение. Для добавления лестницы продлите столбец <code>|</code> через настил и оставьте свободной клетку над ним.</p>
+<h2>Один подъём в числах</h2>
+<p>Ширина карты равна 29. У основания первой лестницы герой стоит в столбце 19 строки 11. Его индекс равен <code>11 × 29 + 19 = 338</code>. При нажатии W функция <code>move(0)</code> получает <code>dx = 0</code> и <code>dy = -1</code>.</p>
+<pre class="javascript"><code>function move(dir) {
+  const g = current;
+  if (!g || g.won || !game.open) return;
+  const [dx, dy] = offsets[dir],
+    next = g.player + dy * g.w + dx;
+  if (!(g.level.moves[g.player] &amp; (1 &lt;&lt; dir))) return;
+  g.previous = g.player;
+  g.player = next;
+  g.started = performance.now();
+  g.steps++;
+  const shift = position(next)[0] - position(g.previous)[0];
+  if (shift) g.face = Math.sign(shift);
+  update();
+}</code></pre>
+<p>Цель находится по индексу <code>338 − 29 = 309</code>. В исходной клетке есть лестница, поэтому бит 0 разрешает подъём. <code>previous</code> сохраняет 338, <code>player</code> получает 309. В течение 114 мс <code>drawGame</code> перемещает изображение между центрами. Логическая позиция уже обновлена. Попробуйте нажать W на одну клетку левее основания лестницы. Проверка маски завершит функцию до увеличения <code>steps</code>.</p>
+<h2>Как загорается маяк</h2>
+<pre class="javascript"><code>if (g.id === 1) fire(x, y + 7, g.done.has(i));</code></pre>
+<p>При нажатии E рядом с маяком <code>action</code> сохраняет его индекс в <code>done</code>. Функция <code>fire</code> из <code>docs/site/art.js</code> всегда рисует основание и добавляет пламя при истинном третьем аргументе. Поэтому зажжённый маяк остаётся видимым. После трёх огней маршрут ведёт обратно к смотрителю.</p>
+</article>
+<article hidden id="island" data-book="development" data-icon="map" data-group="Разбор игр"><h1>Остров туманов</h1>
+<p>В <code>LEVELS[2]</code> тайлы задают геометрию островов. Центры клеток имеют целые координаты, а позиция героя <code>g.x, g.y</code> может быть дробной. При старте <code>start</code> берёт координаты символа <code>@</code>. Во время игры <code>drawGame</code> передаёт в <code>project</code> текущую позицию без округления. Для <code>Camera::Angled</code> Rust вычисляет базис <code>[16, 8, -16, 8]</code>. Поэтому увеличение X на половину клетки сдвигает героя на 8 пикселей вправо и на 4 вниз.</p>
+<h2>Скорость и управление</h2>
+<p>Функция <code>walk</code> запоминает каждую нажатую клавишу или касание отдельно. <code>release</code> удаляет только отпущенное направление. В <code>advanceIsland</code> противоположные направления компенсируют друг друга. Для ненулевого вектора ввода длина смещения равна четырём клеткам в секунду, в том числе при движении по диагонали.</p>
+<pre class="javascript"><code>const scale = (4 * dt) / Math.hypot(dx, dy);
+  const x = g.x,
+    y = g.y;
+  slide(g, true, dx * scale);
+  slide(g, false, dy * scale);</code></pre>
+<p>Время <code>dt</code> измеряется в секундах. Ограничение в 50 мс удерживает смещение в пределах 0,2 клетки даже после долгой паузы между кадрами. Сначала проверяется движение по X, затем по Y. Когда одна ось заблокирована, по другой герой может скользить вдоль препятствия.</p>
+<h2>Как позиция попадает на экран</h2>
+<p>В <code>docs/site/play.js</code> функция <code>project</code> принимает дробные координаты. Пара <code>ox, oy</code> задаёт экранное начало карты.</p>
+<pre class="javascript"><code>function project(x, y) {
+  const { level, ox, oy } = current;
+  const [a, b, c, d] = level.basis;
+  return [ox + a * x + c * y, oy + b * x + d * y];
+}</code></pre>
+<p>Удерживайте W и D в течение 0,1 секунды на свободном участке. Длина пути составит 0,4 клетки. После нормализации <code>dx ≈ 0,283</code> и <code>dy ≈ −0,283</code>. По горизонтали спрайт пройдёт <code>16 × (0,283 + 0,283) ≈ 9</code> пикселей. По вертикали смещения взаимно компенсируются. Поэтому герой движется вправо по экрану.</p>
+<h2>Почему нельзя сразу забрать кристалл</h2>
+<p>При экспорте карты Rust записывает признак <code>material(ch).solid</code> для каждой клетки. Вода, деревья, камни и дом блокируют движение. Клетки <code>B</code> проверяются отдельно, так как их доступность меняется по ходу задания.</p>
+<pre class="javascript"><code>function slide(g, xAxis, delta) {
+  if (!delta) return;
+  const half = 0.25,
+    sign = Math.sign(delta);
+  const axis = xAxis ? &quot;x&quot; : &quot;y&quot;;
+  const cross = xAxis ? g.y : g.x;
+  let next = g[axis] + delta;
+  const front = Math.floor(next + sign * half + 0.5);
+  for (let k = Math.floor(cross - half + 0.5); k &lt; cross + half + 0.5; k++) {
+    const x = xAxis ? front : k,
+      y = xAxis ? k : front;
+    const i = y * g.w + x;
+    const outside = x &lt; 0 || y &lt; 0 || x &gt;= g.w || y &gt;= g.level.rows.length;
+    if (outside || g.level.solid[i] || (g.tiles[i] === &quot;B&quot; &amp;&amp; !g.bridge)) {
+      next = front - sign * (0.5 + half);
+      break;
+    }
+  }
+  g[axis] = next;
+}</code></pre>
+<p><code>slide</code> проверяет клетки вдоль передней грани квадратного коллайдера. Его полуширина равна 0,25 клетки. Например, при движении вверх к поднятому мосту в строке 5 центр героя остановится на <code>5 + 0,5 + 0,25 = 5,75</code>. Для взаимодействия <code>nearby</code> проверяет расстояние до центра цели по прямой. Допустимый радиус равен 1,1 клетки.</p>
+<p>Рядом с рычагом <code>action</code> задаёт <code>g.bridge = true</code>. На следующем кадре <code>drawGame</code> рисует настил поверх обеих клеток <code>B</code>. Проход открывается без пересчёта таблицы. Теперь <code>target</code> выбирает кристалл, а после подбора — картографа.</p>
+<h2>Как связаны рычаг, мост и кристалл</h2>
+<p>При нажатии E функция <code>target</code> выбирает цель, а <code>nearby</code> проверяет, можно ли с ней взаимодействовать. В изометрии расстояние измеряется в координатах мира, потому что проекция сжимает вертикаль.</p>
+<pre class="javascript"><code>function islandDistance(i) {
+  const { x, y, w } = current;
+  return Math.hypot(x - (i % w), y - Math.floor(i / w));
+}
+function nearby(i) {
+  if (i === undefined) return false;
+  if (current.id === 2) return islandDistance(i) &lt;= 1.1;
+  const { player, w } = current;
+  return Math.abs((player % w) - (i % w)) + Math.abs(Math.floor(player / w) - Math.floor(i / w)) &lt;= 1;
+}</code></pre>
+<p>Рычаг расположен в клетке (13, 6). Из точки (12, 6) до него одна клетка, поэтому E сработает. Из точки (12, 7) расстояние равно √2, что больше 1,1. После успешного действия <code>bridge</code> одновременно разрешает проход в <code>slide</code> и включает отрисовку настила в <code>drawGame</code>.</p>
+<pre class="javascript"><code>if (g.bridge)
+  g.tiles.forEach((ch, i) =&gt; {
+    if (ch !== &quot;B&quot;) return;
+    const [x, y] = position(i);
+    diamond(x, y, 16, &quot;#9f6047&quot;);
+    for (let k = -6; k &lt;= 6; k += 3) box(x - 6 - k, y - 4 + k / 2, 12, 2, &quot;#fabc67&quot;);
+  });</code></pre>
+<p>Цикл выбирает обе клетки <code>B</code> и рисует поверх воды ромб и доски. Для проверки пройдите к мосту до активации рычага, затем вернитесь после активации. Если настил появился, но пройти нельзя, проверьте <code>solid</code> у клеток <code>B</code>. Если пройти можно, а настила нет, проверьте условие отрисовки и символы карты.</p>
+<p>Тест <code>quest_routes_and_returns</code> в <code>levels.rs</code> проверяет, что при поднятом мосте достижим рычаг и недоступен кристалл. После открытия он проверяет путь к кристаллу и обратно. Если заменить <code>B</code> на обычную воду, проверка открытого маршрута провалится.</p>
+</article>
+<article hidden id="terminal" data-book="development" data-icon="code" data-group="Разбор игр"><h1>Игры в терминале</h1>
+<p><code>examples/coins.rs</code> и <code>examples/bridge.rs</code> передают строки уровня и лимит ходов в <code>common::play</code> из <code>examples/common/mod.rs</code>. Карта хранит состояние прямо в тайлах. <a href="#quests">Команды запуска</a> приведены после описания трёх браузерных игр.</p>
+<h2>Монеты</h2>
+<p>При генерации каждая <code>$</code> увеличивает <code>remaining</code> и получает текстуру 2. После успешного шага игра обрабатывает клетку назначения.</p>
+<pre class="rust"><code>if tile.texture == 2 {
+    remaining -= 1;
+    map.set(
+        next.0,
+        next.1,
+        Tile {
+            texture: 1,
+            solid: false,
+        },
+    )?;
+}
+if tile.texture == 8 &amp;&amp; remaining == 0 {
+    println!(&quot;Победа за {} ходов!&quot;, limit - turns);
+    return Ok(());
+}</code></pre>
+<p>Замена текстуры на 1 убирает монету при следующей отрисовке и предотвращает повторный сбор. Если выйти к <code>X</code> раньше времени, условие победы останется ложным. На сбор и выход даётся 16 ходов.</p>
+<h2>Переправа</h2>
+<p>В этой карте нет монет, поэтому <code>remaining</code> сразу равен нулю. Вода <code>~</code> и стены <code>#</code> помечены как сплошные, мост <code>=</code> получает текстуру 7 и пропускает героя. После разбора WASD игра проверяет коллайдер в центре предполагаемой клетки.</p>
+<pre class="rust"><code>let center = Vec2::from_units(next.0.into(), next.1.into())
+    .saturating_add(Vec2::from_raw(SUBPIXELS / 2, SUBPIXELS / 2));
+if level.overlaps(center, shape).next().is_some() {
+    continue;
+}</code></pre>
+<p>При пересечении с препятствием <code>continue</code> пропускает присваивание <code>player = next</code> и уменьшение <code>turns</code>. Попытка войти в воду не расходует один из 14 ходов. Для быстрого непрерывного движения проверка одной конечной точки может пропустить стену. В этом случае используйте <a href="#movement">PhysicsService с проверкой пути</a>.</p>
 </article>
 <article hidden id="checks" data-book="development" data-icon="code" data-group="Разработка"><h1>Сборка и тестирование</h1>
 <p>Из корня проекта запустите проверки. Для компиляции примеров с редактором нужен флаг <code>gui</code>. Все зависимости приложения входят в стандартную поставку Rust.</p>

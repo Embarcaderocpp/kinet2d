@@ -24,6 +24,13 @@ for (const el of document.querySelectorAll("[data-icon]:not(article)"))
 const chapters = [...document.querySelectorAll("article")];
 const title = (page) => page.querySelector("h1").textContent;
 const bookName = (page) => (page.dataset.book === "usage" ? "Usage" : "Development");
+stories.forEach((story, id) => {
+  const button = document.createElement("button");
+  button.className = "try-game";
+  button.textContent = "Запустить игру";
+  button.onclick = () => start(id);
+  $(story.chapter).querySelector("h1").after(button);
+});
 for (const cards of document.querySelectorAll(".cards")) {
   stories.forEach((s, i) => {
     const button = document.createElement("button");
@@ -49,7 +56,7 @@ for (const pre of document.querySelectorAll("pre")) {
   const lang = pre.classList[0] || "text";
   block.innerHTML =
     '<div class="sourcebar"><span>' +
-    ({ sh: "Терминал", toml: "Cargo.toml", rust: "Rust", text: "Схема" }[lang] || lang) +
+    ({ sh: "Терминал", toml: "Cargo.toml", rust: "Rust", javascript: "JavaScript", text: "Схема" }[lang] || lang) +
     '</span><button class="copy">' +
     icon("copy") +
     "Копировать</button></div>";
